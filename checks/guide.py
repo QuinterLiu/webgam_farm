@@ -3,6 +3,7 @@ import os
 import re
 import secrets
 import shutil
+import time
 
 from playwright.sync_api import expect, sync_playwright
 
@@ -96,10 +97,16 @@ with sync_playwright() as p:
     expect(progress).to_have_attribute('value', '1')
 
     # Check that travel highlights the camp control without starting a fight.
+    def slow_travel(route):
+        time.sleep(.55)  # wait past the next scene tick before the server sees travel
+        route.continue_()
+
+    phone.route('**/action', slow_travel)
     phone.locator('#guide [data-step=mine]').tap()
     current.locator('[data-go]').tap()
     expect(phone.locator('#mine-start.guide-target')).to_be_visible()
     expect(phone.locator('#mine')).to_have_attribute('data-mode', 'camp')
+    phone.unroute('**/action', slow_travel)
 
     # The story shortcut in town must still take players directly to the main quest.
     desk.locator('#travel [data-zone=town]').click()

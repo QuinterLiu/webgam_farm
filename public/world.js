@@ -77,7 +77,7 @@ export function setupWorld(context) {
   function visit(place) {
     if (!getFarm() || place===zone || !locations[place]) return
     clearTimeout(walk)
-    act('travel',{zone:place})
+    return act('travel',{zone:place})
   }
   function enter(place) {
     if (place===zone) return

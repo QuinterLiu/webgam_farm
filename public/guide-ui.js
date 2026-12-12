@@ -51,7 +51,7 @@ function highlight(action,scroll) {
 export function setupGuide({book,getFarm,now,notice,visit,wait,mine,open}) {
   let page,preview,revision,tracking,zone
 
-  function closeAndGo(id,{zone:where,target,pet}) {
+  async function closeAndGo(id,{zone:where,target,pet}) {
     if (target.startsWith('step:')) return select(target.slice(5))
     if (target==='clock') return wait()
     if (target==='main' || target==='friends') return open(target)
@@ -61,16 +61,19 @@ export function setupGuide({book,getFarm,now,notice,visit,wait,mine,open}) {
       mine.showPet(pet)
       return
     }
-    tracking={id,where,first:true}
+    const journey={id,where,origin:zone,first:true}
+    tracking=journey
     if (zone===where) follow()
-    else visit(where)
+    else if (!await visit(where) && tracking===journey && journey.first) tracking=null
   }
 
   // Mark controls only after the server confirms the new location. Recompute
   // targets when another player harvests a plot or completes the delivery.
   function follow() {
     if (!tracking) return
-    const {id,where,first}=tracking
+    const {id,where,origin,first}=tracking
+    // The local clock and other farmers can refresh the old scene in transit.
+    if (first && zone===origin && where!==origin) return
     const f=getFarm()
     const {action}=guideDetail(f,id,now())
     if (zone!==where || !action || action.zone!==zone || action.target.startsWith('step:') || mine.fighting()) {
