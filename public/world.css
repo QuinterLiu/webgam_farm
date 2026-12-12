@@ -18,11 +18,8 @@ main {width:min(100%, calc(114svh - 65px + clamp(300px,24vw,360px)), 1600px)}
 #skip button {font-size:15px;text-align:left}
 #almanac small {line-height:1.8}
 #scene::before {content:'';position:absolute;inset:0;pointer-events:none;z-index:-2;transition:background-color 1.2s}
-#scene[data-period="0"]::before {background:linear-gradient(140deg,#ffd87829,transparent 55%)}
-#scene[data-period="2"]::before {background:linear-gradient(#fd834444,#cf4f2026)}
-[data-zone="farm"] #scene[data-period="3"]::before {
-  background:radial-gradient(ellipse at 19% 13%,#ffb64f66,transparent 15%),linear-gradient(#081442a3,#12164283)
-}
+#scene[data-period="0"]::before {background:linear-gradient(140deg,#ffd87859,transparent 63%);opacity:var(--glow)}
+#scene[data-period="2"]::before {background:linear-gradient(rgb(26 22 95 / calc(.53 * var(--dusk))),rgb(50 28 100 / calc(.4 * var(--dusk)))),linear-gradient(rgb(253 131 68 / calc(.5 * var(--glow))),rgb(206 66 20 / calc(.23 * var(--glow))))}
 [data-period="3"] #field {filter:brightness(.83)}
 [data-zone="farm"] :is(#quest-card,#roster,#explore),
 main:not([data-zone="farm"]) :is(#field,#seeds,#hen,.spot,h1 i,aside .card:not(#quest-card):not(#roster)) {display:none}
@@ -137,3 +134,18 @@ summary {cursor:pointer;font-weight:bold}
 #book summary span {width:35px;vertical-align:middle;margin-right:5px}
 #book .claim {font-size:14px;padding:5px 12px}
 #book .claim i {width:26px;margin-right:5px}
+/* Preserve labels and hit targets on narrow phones. */
+.spot span {white-space:nowrap}
+@media(max-width:480px) {
+  #shop span {font-size:10px}
+  #shop,#chest {left:92.6%}
+  #shop span,#chest span {padding:1px 3px}
+  #scene #notice {max-width:96%;top:18%;bottom:auto;line-height:1.4;font-size:11px}
+  #scene .landmark {top:26%}
+}
+@media(max-width:350px) {
+  #scene #notice {font-size:10px;top:17%;padding:3px 6px}
+  #shop span {padding:1px}
+  #seeds {gap:1px}
+  #worldbar #clock {font-size:10px}
+}

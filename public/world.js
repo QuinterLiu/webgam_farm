@@ -105,7 +105,7 @@ export function setupWorld(context) {
     $('h1 span').textContent = zone==='farm' ? '湖畔小筑' : locations[zone]
     scene.setAttribute('aria-label',locations[zone])
     for (const b of spotButtons) b.setAttribute('aria-pressed',b.dataset.zone===zone)
-    const image = zone==='farm' ? seasons[f.round%4].image : zone+(period===3?'-night':'')
+    const image = (zone==='farm' ? seasons[f.round%4].image : zone)+(period===3?'-night':'')
     scene.style.backgroundImage = 'url('+image+'.png)'
     scene.dataset.period = period
     explore.replaceChildren()
@@ -167,6 +167,12 @@ export function setupWorld(context) {
     if (lastVote && (lastVote.cycle!==cycle || lastVote.until<=now())) $('#vote').hidden = true
     const clock = $('#clock')
     clock.dataset.period = period
+    const time = hour+minute/60
+    const dawn = Math.max(0,1-(time-6)/4)
+    const dusk = (time-17)/4
+    // Smooth sunrise and sunset while NPCs keep exact scheduled hours.
+    scene.style.setProperty('--glow',period===0?dawn:period===2?Math.sin(dusk*Math.PI):0)
+    scene.style.setProperty('--dusk',period===2?dusk**2:0)
     const label = '第'+day+'日 · '+periods[period]+' '+pad(hour)+':'+pad(minute)+' ▾'
     if (clock.textContent!==label) clock.textContent = label
     if (lastCycle!==cycle) {
