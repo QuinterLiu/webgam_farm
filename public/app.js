@@ -1,0 +1,221 @@
+import { crops, order, reward, stage } from './rules.js'
+
+const $ = selector => document.querySelector(selector)
+const makeRoom = () => [...crypto.getRandomValues(new Uint8Array(6))].map(n=>n.toString(16).padStart(2,'0')).join('')
+const room = /^[a-z0-9]{12}$/.test(location.hash.slice(1)) ? location.hash.slice(1)
+  : localStorage.getItem('farm') || makeRoom()
+localStorage.setItem('farm',room)
+history.replaceState(null,'','#'+room)
+window.onhashchange = () => location.reload()
+
+// Atlas rectangles include padding for the antialiased fringe.
+const atlas = [
+  [40,17,256,322],[363,25,242,314],[675,19,218,320],[982,19,231,320],
+  [80,370,183,240],[377,386,192,223],[687,383,190,226],[980,417,232,170],
+  [49,644,229,292],[344,658,255,273],[662,628,241,311],[982,681,224,249],
+  [22,996,270,217],[361,976,207,254],[662,988,232,229],[969,969,256,261]
+]
+function art(index, node = document.createElement('i')) {
+  const [x,y,w,h] = atlas[index]
+  const side = Math.max(w,h)
+  node.style.backgroundSize = 125400/side+'%'
+  node.style.backgroundPosition = (x-(side-w)/2)*100/(1254-side)+'% '+(y-(side-h)/2)*100/(1254-side)+'%'
+  return node
+}
+document.querySelectorAll('[data-art]').forEach(el => art(+el.dataset.art,el))
+
+let farm, slot, token, offset = 0, selected = 0, players = []
+let noticeTimer
+function notice(message) {
+  clearTimeout(noticeTimer)
+  $('#notice').textContent = message
+  if (token) noticeTimer = setTimeout(() => $('#notice').textContent = '', 2400)
+}
+function log(message) {
+  const p = document.createElement('p')
+  p.textContent = message
+  const box = $('#chat')
+  box.append(p)
+  if (box.children.length > 50) box.firstChild.remove()
+  box.scrollTop = box.scrollHeight
+}
+async function act(action, fields = {}) {
+  if (!token) return false
+  try {
+    const response = await fetch('/action', {
+      method:'POST', headers:{'x-session':token},body:JSON.stringify({action,...fields})
+    })
+    if (!response.ok) notice(await response.text())
+    return response.ok
+  } catch {
+    notice('网络异常，请稍后重试')
+    return false
+  }
+}
+
+function item(parent, tag, html) {
+  const el = document.createElement(tag)
+  el.innerHTML = html
+  parent.append(el)
+  return el
+}
+const seeds = crops.map(({name,cost,seconds,price},crop) => {
+  const btn = item($('#seeds'),'button', '<span>'+name+'<small>'+(cost ? cost+' 金' : '免费')+' · '+seconds+'秒</small></span>')
+  btn.prepend(art(crop+4))
+  btn.title = name+' · 售价 '+price+' 金'
+  btn.onclick = () => {
+    selected = crop
+    seeds.forEach((el,i) => el.setAttribute('aria-pressed', i===crop))
+  }
+  const goal = item($('#order'),'div','<b></b>')
+  goal.prepend(art(crop+4))
+  goal.title = name
+  const row = item($('#stock'),'div','<span>'+name+'</span><b></b><button>卖出 +'+price+'</button>')
+  row.prepend(art(crop+4))
+  row.lastChild.onclick = () => act('sell',{crop})
+  return btn
+})
+seeds[0].click()
+$('#deliver').onclick = () => act('deliver',{round:farm.round})
+const tiles = Array.from({length:24},(_,index) => {
+  const tile = item($('#field'),'button','')
+  tile.onclick = () => {
+    if (!farm) return
+    const plot = farm.plots[index]
+    const action = stage(plot,Date.now()+offset)
+    if (action === 'grow') return notice(crops[plot.crop].name+'正在生长')
+    act(action,{index,crop:selected})
+  }
+  return tile
+})
+function drawPlots() {
+  if (!farm) return
+  const now = Date.now()+offset
+  farm.plots.forEach((plot,i) => {
+    const tile = tiles[i]
+    const state = stage(plot,now)
+    const left = Math.max(0,Math.ceil((plot?.ready-now)/1000)) || 0
+    const key = [state,plot?.crop,left].join('-')
+    if (key === tile.dataset.key) return
+    tile.dataset.key = key
+    tile.className = state
+    const label = {plant:'播种',water:'浇水',grow:left+'秒',harvest:'收获'}[state]
+    tile.title = (plot ? crops[plot.crop].name+' · ' : '')+label
+    tile.setAttribute('aria-label', (i+1)+'号地 '+tile.title)
+    tile.replaceChildren()
+    if (!plot) return
+    if (state === 'harvest') tile.append(art(8+plot.crop),art(13))
+    if (state === 'water') tile.append(art(7),art(12))
+    if (state === 'grow') {
+      tile.append(art(left > crops[plot.crop].seconds/2 ? 7 : 11))
+      item(tile,'small',left+'s')
+    }
+  })
+}
+function render(data) {
+  farm = data.farm
+  offset = data.now-Date.now()
+  drawPlots()
+  $('#coins').textContent = farm.coins
+  $('#picked').textContent = '累计收获 '+farm.picked
+  $('#round').textContent = '第 '+(farm.round+1)+' 单'
+  const need = order(farm.round)
+  farm.stock.forEach((n,i) => {
+    const goal = $('#order').children[i]
+    goal.querySelector('b').textContent = n+' / '+need[i]
+    goal.classList.toggle('done',n>=need[i])
+    const row = $('#stock').children[i]
+    row.querySelector('b').textContent = '× '+n
+    row.querySelector('button').disabled = !n
+  })
+  $('#deliver').disabled = need.some((n,i) => farm.stock[i]<n)
+  $('#deliver span').textContent = '+'+reward(farm.round)
+}
+setInterval(drawPlots,250)
+
+const stream = new EventSource('/events?room='+room)
+function on(event,fn) {
+  stream.addEventListener(event, e => fn(JSON.parse(e.data)))
+}
+on('welcome',data => {
+  token = data.token
+  slot = data.slot
+  art(slot,$('#portrait'))
+  render(data)
+  notice('点击成熟作物收获，点击空地播种')
+})
+on('farm',data => {
+  const old = farm
+  render(data)
+  const change = farm.coins-old.coins
+  if (data.action === 'deliver') log('订单完成！大家赚到了 '+change+' 金币')
+  if (data.slot !== slot) return
+  if (data.action === 'harvest') notice(crops[old.plots[data.index].crop].name+' +1')
+  else if (change>0) notice('金币 +'+change)
+  else if (data.action === 'plant') notice('再点一次浇水')
+})
+on('players',list => {
+  players = list
+  $('#online').textContent = list.length+' / 4 在线'
+  $('#me').textContent = list.find(p=>p.slot===slot).name
+  for (const node of [...$('#people').children]) {
+    if (!list.some(p=>p.slot===+node.dataset.slot)) node.remove()
+  }
+  for (const p of list) {
+    let node = $('#player'+p.slot)
+    if (!node) {
+      node = item($('#people'),'div','<span></span>')
+      node.id = 'player'+p.slot
+      node.dataset.slot = p.slot
+      node.firstChild.textContent = p.name+(p.slot===slot?' · 我':'')
+      node.append(art(p.slot))
+    }
+    node.style.left = p.x+'%'
+    node.style.top = p.y+'%'
+  }
+})
+on('chat',({slot,text}) => {
+  const player = players.find(p=>p.slot===slot)
+  if (!player) return
+  log(player.name+'：'+text)
+  const node = $('#player'+slot)
+  node.querySelector('b')?.remove()
+  const bubble = item(node,'b','')
+  bubble.textContent = text
+  setTimeout(()=>bubble.remove(),4000)
+})
+stream.onerror = () => {
+  token = null
+  $('#online').textContent = '重连中'
+  notice('连接中断，正在重试…')
+}
+on('full',() => {
+  stream.close()
+  $('#online').textContent = '房间已满'
+  notice('已有四人，点击这里新建农场')
+  $('#notice').classList.add('full')
+  $('#notice').onclick = () => { location.hash = makeRoom() }
+})
+$('#scene').onclick = e => {
+  if (e.target !== $('#scene')) return
+  const rect = $('#scene').getBoundingClientRect()
+  act('move',{x:(e.clientX-rect.left)*100/rect.width,y:(e.clientY-rect.top)*100/rect.height})
+}
+$('form').onsubmit = async e => {
+  e.preventDefault()
+  const input = $('form input')
+  if (await act('say',{text:input.value})) input.value = ''
+}
+$('#invite').onclick = () => {
+  $('dialog input').value = location.href
+  $('#copy').textContent = '复制链接'
+  $('dialog').showModal()
+}
+$('#close').onclick = () => $('dialog').close()
+$('#copy').onclick = async () => {
+  $('dialog input').select()
+  try {
+    await navigator.clipboard.writeText(location.href)
+    $('#copy').textContent = '已复制'
+  } catch { $('#copy').textContent = '请手动复制' }
+}

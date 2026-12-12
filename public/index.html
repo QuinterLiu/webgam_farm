@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>湖畔小筑 · 好友农场</title>
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<main>
+  <section id="scene" aria-label="湖畔农场">
+    <header>
+      <h1><i data-art="15"></i>湖畔小筑</h1>
+      <button id="invite">＋ 邀请好友</button>
+    </header>
+    <div id="field"></div>
+    <div id="people"></div>
+    <i id="hen" data-art="15"></i>
+    <div id="notice" role="status">正在进入农场…</div>
+    <nav id="seeds" aria-label="选择种子"></nav>
+  </section>
+  <aside>
+    <div class="profile">
+      <i id="portrait"></i>
+      <div><strong id="me">农场主</strong><small id="online">连接中</small></div>
+      <b class="money"><i data-art="14"></i><span id="coins">0</span></b>
+    </div>
+    <section class="card">
+      <h2>小镇订单 <small id="round"></small></h2>
+      <div id="order"></div>
+      <button id="deliver">交付订单 <i data-art="14"></i><span></span></button>
+    </section>
+    <section class="card">
+      <h2>共享仓库 <small id="picked"></small></h2>
+      <div id="stock"></div>
+    </section>
+    <section id="social">
+      <h2>农场闲聊</h2>
+      <div id="chat" role="log"><p>选种后点空地播种，再点一次浇水。成熟后点击收获。</p></div>
+      <form><input aria-label="聊天内容" maxlength="40" placeholder="和伙伴说点什么…" autocomplete="off" required><button>发送</button></form>
+    </section>
+  </aside>
+</main>
+<dialog><h2>邀请好友</h2><p>分享链接，最多四人共同经营。持有链接的人都能操作农场。</p>
+<input readonly aria-label="房间链接"><button id="copy">复制链接</button>
+<button id="close">关闭</button></dialog>
+</body>
+</html>
