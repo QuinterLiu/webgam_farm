@@ -3,7 +3,7 @@ from PIL import Image
 from pathlib import Path
 
 root = Path('public')
-for name in ('lake', 'summer', 'autumn', 'winter'):
+for name in ('lake', 'summer', 'autumn', 'winter', 'town', 'woods', 'pier'):
     with Image.open(root / (name + '.png')) as im:
         assert im.size == (1254, 1254) and im.mode == 'RGB'
         im.verify()
