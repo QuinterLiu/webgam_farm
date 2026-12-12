@@ -1,3 +1,4 @@
+import { petPower, companions } from './public/companions.js'
 import { cast, inDanger, threat, perfectWindow } from './public/hazards.js'
 import { items, change, count } from './public/items.js'
 import { bounds, caverns, closest, distance, dodgeCost, food, maxLife, pulseCost } from './public/mine-rules.js'
@@ -22,14 +23,14 @@ function reset(cave, result) {
 function place(slot) {
   return {x:[44,56,32,68][slot],y:77}
 }
-function addHero(cave,farm,slot,now) {
+function addHero(cave,farm,slot,now,pet) {
   if (cave.away[slot]) {
     cave.heroes.push(cave.away[slot])
     delete cave.away[slot]
     return
   }
   cave.heroes.push({
-    slot,id:'h'+slot,...place(slot),hp:maxLife(farm.mine),energy:100,immune:now+2000,
+    slot,pet,id:'h'+slot,...place(slot),hp:maxLife(farm.mine),energy:100,immune:now+2000,
     next:0,pulse:0,dodge:0,counter:0,shield:0,bond:40,dx:0,dy:-1,aim:null,goal:null,aid:0
   })
 }
@@ -137,11 +138,21 @@ function hit(cave,farm,enemy,amount,now,stun=false) {
   emit(cave,enemy,'loot',boss?'星晶 +5 · 珍珠 +1 · 30 金':'金币 +'+coins)
 }
 
-function mineRock(cave,farm,rock) {
+function mineRock(cave,farm,rock,hero,now) {
   rock.hp=Math.max(0,rock.hp-1-farm.mine.pick)
   if (rock.hp) return emit(cave,rock,'chip','')
   const qty=2
   cave.broken++
+  hero.bond=Math.min(100,hero.bond+25)
+  if (rock.kind===0) {
+    hero.shield=Math.min(8,hero.shield+4)
+  } else if (rock.kind===1) {
+    hero.counter=now+4500
+    hero.next=now
+  } else {
+    hero.pulse=0
+    hero.energy=Math.min(100,hero.energy+25)
+  }
   farm.mine.rocks++
   const key=['stone','ore','shards'][rock.kind]
   if (rock.kind===2) farm.mine.shards+=qty
@@ -155,6 +166,7 @@ function checkGate(cave,farm) {
   cave.rocks=cave.rocks.filter(r=>r.hp)
   if (cave.gate.open || cave.broken<cave.need || cave.enemies.length) return
   cave.gate.open=true
+  for (const pet of new Set(cave.heroes.map(h=>h.pet))) farm.pets.trips[pet]++
   farm.mine.best=Math.max(farm.mine.best,cave.level)
   if (cave.level===15) {
     farm.mine.clears++
@@ -171,6 +183,8 @@ export function mineCommand(cave,farm,slot,cmd,now) {
   const hero=cave.heroes.find(h=>h.slot===slot)
   if (op==='enter') {
     if (hero) throw Error('已经在矿道中')
+    const pet=cmd.pet===undefined?0:cmd.pet
+    if (!Number.isInteger(pet) || !farm.pets.levels[pet]) throw Error('请先邀请这位伙伴')
     if (!cave.level) {
       const level=cmd.level
       if (!caverns.some(c=>c.start===level) || level>farm.mine.best+1) throw Error('升降梯尚未解锁')
@@ -179,7 +193,7 @@ export function mineCommand(cave,farm,slot,cmd,now) {
       cave.summary=null
       floor(cave,level,now)
     }
-    addHero(cave,farm,slot,now)
+    addHero(cave,farm,slot,now,pet)
     return false
   }
   if (!hero) throw Error('请先进入矿道')
@@ -233,6 +247,8 @@ export function mineCommand(cave,farm,slot,cmd,now) {
     for (const e of victims) hit(cave,farm,e,9+farm.mine.bell*2,now,true)
     checkGate(cave,farm)
     return victims.some(e=>!e.hp)
+  } else if (op==='assist') {
+    return assist(cave,farm,hero,now)
   } else if (op==='food') {
     if (hero.hp===maxLife(farm.mine)) throw Error('生命已满')
     const key=Object.keys(food).find(k=>count(farm,k))
@@ -244,6 +260,43 @@ export function mineCommand(cave,farm,slot,cmd,now) {
     return true
   } else throw Error('未知矿洞操作')
   return false
+}
+
+function assist(cave,farm,hero,now) {
+  if (hero.bond<100) throw Error('默契未满，鸣铃、采矿或完美闪避可积累')
+  const power=petPower(hero.pet,farm.pets.levels[hero.pet])
+  const team=cave.heroes.filter(h=>h.hp)
+  const before=cave.enemies.length
+  if (!power.heal && !before) throw Error('本层已无矿灵')
+  if (power.heal) {
+    const cap=maxLife(farm.mine)
+    if (!team.some(h=>h.hp<cap || h.shield<power.shield)) throw Error('队伍状态良好')
+    for (const h of team) {
+      const amount=Math.min(cap-h.hp,power.heal)
+      const guard=Math.max(0,power.shield-h.shield)
+      h.hp+=amount
+      h.shield+=guard
+      if (amount || guard) emit(cave,h,'heal',[amount && '生命 +'+amount,guard && '护盾 +'+guard].filter(Boolean).join(' · '))
+    }
+  } else if (power.freeze) {
+    for (const e of cave.enemies) {
+      e.wind=null
+      e.stun=Math.max(e.stun,now+power.freeze)
+      e.frozen=e.stun
+    }
+    for (const h of team) h.energy=Math.min(100,h.energy+power.energy)
+  } else {
+    for (const e of cave.enemies) hit(cave,farm,e,power.damage,now)
+    if (power.follow) {
+      const next=closest(hero,cave.enemies.filter(e=>e.hp))
+      if (next) hit(cave,farm,next,power.follow,now)
+    }
+  }
+  hero.bond=0
+  emit(cave,hero,'assist',companions[hero.pet].skill)
+  cave.events.at(-1).pet=hero.pet
+  checkGate(cave,farm)
+  return cave.enemies.length<before
 }
 
 function enemyTurn(cave,e,now,dt) {
@@ -260,10 +313,14 @@ function enemyTurn(cave,e,now,dt) {
     cave.events.at(-1).shape=w
     for (const h of cave.heroes) {
       if (!h.hp || h.immune>now || !inDanger(w,h)) continue
-      const damage=Math.min(h.hp,[4,3,6,9][e.kind]+Math.floor(cave.level/5))
+      const incoming=[4,3,6,9][e.kind]+Math.floor(cave.level/5)
+      const blocked=Math.min(h.shield,incoming)
+      const damage=Math.min(h.hp,incoming-blocked)
+      h.shield-=blocked
       h.hp-=damage
       h.immune=now+500
-      emit(cave,h,'hurt','−'+damage)
+      if (damage) emit(cave,h,'hurt','−'+damage)
+      else emit(cave,h,'guard','格挡')
       if (!h.hp) {
         stop(h)
         emit(cave,h,'help','倒地')
@@ -343,7 +400,7 @@ export function stepCave(cave,farm,now) {
         cave.events.at(-1).to={x:t.x,y:t.y}
       }
       hit(cave,farm,t,(5+2*farm.mine.bell)*(empowered?2:1),now,empowered)
-    } else mineRock(cave,farm,t)
+    } else mineRock(cave,farm,t,h,now)
     if (!t.hp) {
       stop(h)
       save=true

@@ -1,3 +1,4 @@
+import { petDefaults } from './public/companions.js'
 import { mineDefaults } from './public/foundry.js'
 import { crops, order, reward, stage, marketPrice } from './public/rules.js'
 
@@ -6,7 +7,7 @@ import { attend, hasStamp } from './public/festivals.js'
 import { change } from './public/items.js'
 
 export function ranchDefaults() {
-  return { ...adventureDefaults(), mine:mineDefaults(), dawn: Date.now(), eggsAt:0, nests:0, sprinkler:false, catches:[0,0], bonus:false }
+  return { ...adventureDefaults(), mine:mineDefaults(), pets:petDefaults(), dawn: Date.now(), eggsAt:0, nests:0, sprinkler:false, catches:[0,0], bonus:false }
 }
 
 export function newFarm() {

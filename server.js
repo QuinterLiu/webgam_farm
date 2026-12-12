@@ -8,6 +8,7 @@ import { applyChimes } from './public/chimes.js'
 import { hasStamp } from './public/festivals.js'
 import { change } from './public/items.js'
 import { advance, locations, clockAt } from './public/time.js'
+import { applyPet } from './public/companions.js'
 import { applyFoundry } from './public/foundry.js'
 import { emptyCave, mineCommand, stepCave, withdraw } from './delve.js'
 
@@ -17,7 +18,7 @@ const files = new Map()
 const approved = new Map(readFileSync(new URL('./checks/approved.sha256',import.meta.url),'utf8')
   .trim().split(/\r?\n/).map(line=>line.split('  ').reverse()))
 const assets = [
-  'mine.js','mine.css','mine-sound.js','hazards.js',
+  'companions.js','mine.js','mine.css','mine-sound.js','hazards.js',
   'foundry.js','foundry-ui.js','foundry.css','mine-rules.js','delve-atlas.js',
   'festivals.js','mail.js','world.css','world.js','journal.js','chimes.js','chimes.css',
   'index.html','app.js','time.js','style.css','rules.js','adventure.js','story.js','items.js',
@@ -91,7 +92,7 @@ export function createFarmServer(filename) {
       const row = load.get(id)
       const previous = row && JSON.parse(row.state)
       const farm = row ? {...ranchDefaults(),...previous} : newFarm()
-      if (!previous?.dawn || !previous.mine) save.run(id,JSON.stringify(farm))
+      if (!previous?.dawn || !previous.mine || !previous.pets) save.run(id,JSON.stringify(farm))
       rooms.set(id, {id,farm,cave:emptyCave(),clients:new Set()})
     }
     const room = rooms.get(id)
@@ -187,7 +188,12 @@ export function createFarmServer(filename) {
           send(client.res, 'cast', { wait:client.bite-now })
           return res.writeHead(204).end()
         }
-        if (action === 'foundry') {
+        if (action==='pet') {
+          if (!['farm','mine'].includes(player.zone) || room.cave.heroes.some(h=>h.slot===player.slot)) throw Error('请先返回营地或农场')
+          farm=structuredClone(room.farm)
+          applyPet(farm,data)
+          farm.version++
+        } else if (action === 'foundry') {
           if (player.zone!=='mine' || room.cave.heroes.some(h=>h.slot===player.slot)) throw Error('请先返回矿工营地')
           farm=structuredClone(room.farm)
           applyFoundry(farm,data)
