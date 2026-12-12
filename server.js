@@ -1,0 +1,139 @@
+import { createServer } from 'node:http'
+import { randomUUID } from 'node:crypto'
+import { mkdirSync, readFileSync, existsSync } from 'node:fs'
+import { DatabaseSync } from 'node:sqlite'
+import { newFarm, apply } from './farm.js'
+
+const types = { html:'text/html', css:'text/css', js:'text/javascript', png:'image/png' }
+const files = new Map()
+for (const name of ['index.html','app.js','style.css','rules.js','sprites.png','soil.png','lake.png']) {
+  const path = new URL('./public/' + name, import.meta.url)
+  if (!existsSync(path)) continue
+  files.set('/' + name, { type:types[name.split('.').pop()], data:readFileSync(path) })
+}
+
+export function createFarmServer(filename) {
+  const db = new DatabaseSync(filename)
+  db.exec('CREATE TABLE IF NOT EXISTS farms (id TEXT PRIMARY KEY, state TEXT NOT NULL)')
+  const load = db.prepare('SELECT state FROM farms WHERE id = ?')
+  const save = db.prepare('INSERT OR REPLACE INTO farms VALUES (?,?)')
+  const rooms = new Map()
+  const sessions = new Map()
+
+  function send(res, event, data) {
+    if (res.writableLength > 65536) return res.destroy()
+    res.write('event: ' + event + '\ndata: ' + JSON.stringify(data) + '\n\n')
+  }
+  function broadcast(room, event, data) {
+    for (const {res} of room.clients) send(res, event, data)
+  }
+  function syncPlayers(room) {
+    broadcast(room, 'players', [...room.clients].map(client => client.player))
+  }
+  function connect(id, res) {
+    if (!/^[a-z0-9]{12}$/.test(id)) return res.writeHead(400).end()
+    if (!rooms.has(id)) {
+      const row = load.get(id)
+      rooms.set(id, { farm:row ? JSON.parse(row.state) : newFarm(), clients:new Set() })
+    }
+    const room = rooms.get(id)
+    res.writeHead(200, {
+      'Content-Type':'text/event-stream',
+      'Cache-Control':'no-cache, no-transform',
+      'X-Accel-Buffering':'no'
+    })
+    const slot = [0,1,2,3].find(i => ![...room.clients].some(c => c.player.slot === i))
+    if (slot === undefined) {
+      send(res, 'full', {})
+      return res.end()
+    }
+    const token = randomUUID()
+    const player = { slot, name:['小麦','青禾','阿蓝','桃子'][slot], x:29+slot*14, y:40 }
+    const client = { id, player, room, res, last:0 }
+    sessions.set(token, client)
+    room.clients.add(client)
+    res.on('close', () => {
+      sessions.delete(token)
+      room.clients.delete(client)
+      if (!room.clients.size) rooms.delete(id)
+      else syncPlayers(room)
+    })
+    send(res, 'welcome', {token, slot, farm:room.farm, now:Date.now()})
+    syncPlayers(room)
+  }
+
+  async function command(req, res) {
+    const client = sessions.get(req.headers['x-session'])
+    if (!client) return res.writeHead(401).end('正在重新连接')
+    const {room, player} = client
+    let body = ''
+    req.setEncoding('utf8')
+    for await (const chunk of req) {
+      body += chunk
+      if (body.length > 1024) return res.writeHead(413).end()
+    }
+    if (!room.clients.has(client)) return res.writeHead(401).end('连接已断开')
+    const now = Date.now()
+    if (now - client.last < 30) return res.writeHead(429).end('动作太快啦')
+    client.last = now
+    let data
+    try {
+      data = JSON.parse(body)
+      if (!data || typeof data !== 'object') throw Error()
+    } catch {
+      return res.writeHead(400).end('请求无效')
+    }
+    const { action, x, y, text } = data
+    if (action === 'move' && Number.isFinite(x) && Number.isFinite(y)) {
+      player.x = Math.min(85, Math.max(15, x))
+      player.y = Math.min(86, Math.max(36, y))
+      syncPlayers(room)
+    } else if (action === 'say' && typeof text === 'string' && text.trim()) {
+      if (now - client.chatAt < 1000) return res.writeHead(429).end('稍后再发')
+      client.chatAt = now
+      broadcast(room, 'chat', { slot:player.slot, text:text.trim().slice(0,40) })
+    } else {
+      let farm
+      try {
+        farm = apply(room.farm, data, now)
+      } catch (error) {
+        return res.writeHead(409).end(error.message)
+      }
+      save.run(client.id, JSON.stringify(farm))
+      room.farm = farm
+      broadcast(room, 'farm', { farm, now, slot:player.slot, action, index:data.index })
+    }
+    res.writeHead(204).end()
+  }
+
+  const server = createServer((req,res) => {
+    res.setHeader('Content-Security-Policy', "default-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'self'")
+    res.setHeader('Referrer-Policy','no-referrer')
+    const url = new URL(req.url, 'http://localhost')
+    if (req.method === 'POST' && url.pathname === '/action') {
+      command(req,res).catch(error => {
+        console.error(error)
+        res.writeHead(500).end('存档失败，请重试')
+      })
+      return
+    }
+    if (req.method === 'GET' && url.pathname === '/events') return connect(url.searchParams.get('room'), res)
+    const file = files.get(url.pathname === '/' ? '/index.html' : url.pathname)
+    if (!file || req.method !== 'GET') return res.writeHead(404).end()
+    res.writeHead(200, {'Content-Type':file.type, 'Cache-Control':'no-cache'}).end(file.data)
+  })
+  const timer = setInterval(() => {
+    for (const {res} of sessions.values()) res.write(': ping\n\n')
+  }, 15000)
+  server.on('close', () => {
+    clearInterval(timer)
+    db.close()
+  })
+  return server
+}
+
+if (import.meta.main) {
+  mkdirSync('data', {recursive:true})
+  const port = Number(process.env.PORT || 3000)
+  createFarmServer('data/farms.sqlite').listen(port, '0.0.0.0', () => console.log('湖畔小筑已启动', port))
+}
