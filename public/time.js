@@ -2,7 +2,7 @@
 const hourMs = 25000
 export const periods = ['清晨','白昼','黄昏','夜晚']
 export const starts = [6,10,17,21]
-export const locations = { farm:'农场', town:'汀铃镇', woods:'松影林', pier:'归帆埠' }
+export const locations = { farm:'农场', town:'汀铃镇', woods:'松影林', pier:'归帆埠', mine:'回声矿洞' }
 
 export function clockAt(farm, now) {
   const minutes = Math.max(0, Math.floor((now-farm.dawn)*60/hourMs))

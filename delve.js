@@ -22,6 +22,11 @@ function place(slot) {
   return {x:[44,56,32,68][slot],y:77}
 }
 function addHero(cave,farm,slot,now) {
+  if (cave.away[slot]) {
+    cave.heroes.push(cave.away[slot])
+    delete cave.away[slot]
+    return
+  }
   cave.heroes.push({
     slot,id:'h'+slot,...place(slot),hp:maxLife(farm.mine),energy:100,immune:now+2000,
     next:0,pulse:0,dodge:0,dx:0,dy:-1,aim:null,goal:null,aid:0
@@ -33,6 +38,7 @@ function floor(cave,level,now) {
   cave.level = level
   cave.last = now
   cave.events = []
+  cave.away = {}
   cave.broken = 0
   cave.gate = {id:'gate',x:50,y:31,open:false}
   cave.rocks = []
@@ -81,6 +87,10 @@ function stop(hero) {
 }
 export function withdraw(cave,slot) {
   if (!cave.level) return
+  const h=cave.heroes.find(h=>h.slot===slot)
+  if (!h) return
+  stop(h)
+  cave.away[slot]=h
   cave.heroes = cave.heroes.filter(h=>h.slot!==slot)
   if (!cave.heroes.some(h=>h.hp)) reset(cave,cave.heroes.length ? 'down' : 'leave')
 }

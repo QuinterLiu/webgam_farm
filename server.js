@@ -8,6 +8,8 @@ import { applyChimes } from './public/chimes.js'
 import { hasStamp } from './public/festivals.js'
 import { change } from './public/items.js'
 import { advance, locations, clockAt } from './public/time.js'
+import { applyFoundry } from './public/foundry.js'
+import { emptyCave, mineCommand, stepCave, withdraw } from './delve.js'
 
 const types = { html:'text/html', css:'text/css', js:'text/javascript', png:'image/png' }
 const files = new Map()
@@ -15,6 +17,7 @@ const files = new Map()
 const approved = new Map(readFileSync(new URL('./checks/approved.sha256',import.meta.url),'utf8')
   .trim().split(/\r?\n/).map(line=>line.split('  ').reverse()))
 const assets = [
+  'foundry.js','foundry-ui.js','foundry.css','mine-rules.js','delve-atlas.js',
   'festivals.js','mail.js','world.css','world.js','journal.js','chimes.js','chimes.css',
   'index.html','app.js','time.js','style.css','rules.js','adventure.js','story.js','items.js',
   'atlas.js','bag.js','bag.css',
@@ -52,14 +55,43 @@ export function createFarmServer(filename) {
   function syncPlayers(room) {
     broadcast(room, 'players', [...room.clients].map(client => client.player))
   }
+  function syncCave(room,now) {
+    const {away,seed,last,...cave}=room.cave
+    for (const {res,player} of room.clients) {
+      if (player.zone==='mine') send(res,'cave',{now,cave})
+    }
+    room.cave.events=[]
+  }
+  function leaveMine(client) {
+    const {room,player}=client
+    if (player.zone!=='mine') return
+    withdraw(room.cave,player.slot)
+    syncCave(room,Date.now())
+  }
+  function runMine(room,now,request) {
+    // A pickup and the corresponding change to the floor commit together.
+    // Never save high-frequency movement or attack animations to SQLite.
+    const cave=structuredClone(room.cave)
+    const farm=structuredClone(room.farm)
+    const changed=request ? mineCommand(cave,farm,request.slot,request.cmd,now)
+      : stepCave(cave,farm,now)
+    if (changed) {
+      farm.version++
+      save.run(room.id,JSON.stringify(farm))
+      room.farm=farm
+      broadcast(room,'farm',{farm,now,action:'mine'})
+    }
+    room.cave=cave
+    syncCave(room,now)
+  }
   function connect(id, res) {
     if (!/^[a-z0-9]{12}$/.test(id)) return res.writeHead(400).end()
     if (!rooms.has(id)) {
       const row = load.get(id)
       const previous = row && JSON.parse(row.state)
       const farm = row ? {...ranchDefaults(),...previous} : newFarm()
-      if (!previous?.dawn) save.run(id,JSON.stringify(farm))
-      rooms.set(id, {farm, clients:new Set()})
+      if (!previous?.dawn || !previous.mine) save.run(id,JSON.stringify(farm))
+      rooms.set(id, {id,farm,cave:emptyCave(),clients:new Set()})
     }
     const room = rooms.get(id)
     res.writeHead(200, {
@@ -81,6 +113,7 @@ export function createFarmServer(filename) {
     res.on('close', () => {
       sessions.delete(token)
       room.clients.delete(client)
+      leaveMine(client)
       if (!room.clients.size) rooms.delete(id)
       else syncPlayers(room)
     })
@@ -112,10 +145,20 @@ export function createFarmServer(filename) {
     const { action, x, y, text } = data
     if (action === 'travel') {
       if (typeof data.zone !== 'string' || !Object.hasOwn(locations,data.zone)) return res.writeHead(400).end('地点无效')
+      if (player.zone!==data.zone) leaveMine(client)
       player.zone = data.zone
       player.x = player.zone === 'farm' ? 29+player.slot*14 : 32+player.slot*12
       player.y = player.zone === 'farm' ? 40 : 83
       syncPlayers(room)
+      if (player.zone==='mine') syncCave(room,now)
+    } else if (action==='mine') {
+      if (player.zone!=='mine') return res.writeHead(409).end('请先前往回声矿洞')
+      try {
+        runMine(room,now,{slot:player.slot,cmd:data})
+      } catch (error) {
+        if (error.code) throw error
+        return res.writeHead(409).end(error.message)
+      }
     } else if (action === 'rename') {
       const name = typeof text === 'string' ? text.trim() : ''
       if (!/^[\p{L}\p{N}_-]{1,8}$/u.test(name)) return res.writeHead(400).end('请输入 1 至 8 个文字、数字、横线或下划线')
@@ -124,7 +167,7 @@ export function createFarmServer(filename) {
       }
       player.name = name
       syncPlayers(room)
-    } else if (action === 'move' && Number.isFinite(x) && Number.isFinite(y)) {
+    } else if (action === 'move' && player.zone!=='mine' && Number.isFinite(x) && Number.isFinite(y)) {
       player.x = Math.min(85, Math.max(15, x))
       player.y = Math.min(86, Math.max(36, y))
       syncPlayers(room)
@@ -141,7 +184,12 @@ export function createFarmServer(filename) {
           send(client.res, 'cast', { wait:client.bite-now })
           return res.writeHead(204).end()
         }
-        if (action === 'chimes') {
+        if (action === 'foundry') {
+          if (player.zone!=='mine' || room.cave.heroes.some(h=>h.slot===player.slot)) throw Error('请先返回矿工营地')
+          farm=structuredClone(room.farm)
+          applyFoundry(farm,data)
+          farm.version++
+        } else if (action === 'chimes') {
           if (player.zone !== 'town') throw Error('请先前往汀铃镇钟楼')
           farm = structuredClone(room.farm)
           applyChimes(farm,data,clockAt(farm,now))
@@ -214,7 +262,16 @@ export function createFarmServer(filename) {
   const timer = setInterval(() => {
     for (const {res} of sessions.values()) res.write(': ping\n\n')
   }, 15000)
+  const simulation=setInterval(()=>{
+    const now=Date.now()
+    for (const room of rooms.values()) {
+      if (!room.cave.level) continue
+      try { runMine(room,now) }
+      catch (error) { console.error('矿层结算失败',error) }
+    }
+  },100)
   server.on('close', () => {
+    clearInterval(simulation)
     clearInterval(timer)
     db.close()
   })
