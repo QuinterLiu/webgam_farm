@@ -1,3 +1,4 @@
+import { companions } from './companions.js'
 import { playChimes } from './chimes.js'
 import { locations, clockAt, periods, starts } from './time.js'
 import { setupBag, itemIcon } from './bag.js'
@@ -212,6 +213,10 @@ export function setupWorld(context) {
     tick()
     const f = getFarm()
     updateMarkers(f)
+    if (data.action==='pet') {
+      const level=f.pets.levels[data.id]
+      log(companions[data.id].name+(level===1?'加入了农场！':'升至 '+level+' 级！'))
+    }
     if (data.action==='festival') log('节会完成！全队获得 35 金币，查看手记中的节会印章。')
     if (data.action==='quest') log(npcs[data.npc].name+'的故事有了新进展，手记已更新')
     if (data.slot===getSlot() && data.action==='gather') notice('采集到'+items[data.id].name+' · 背包共 '+count(f,data.id))

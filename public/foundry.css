@@ -47,7 +47,7 @@
   border-bottom: 2px dashed #e7ba72;
 }
 #foundry .camp-gear:first-child { padding-top: 0 }
-#foundry .camp-gear i { width: 48px }
+#foundry .camp-gear>:is(i,span) { width: 48px }
 #foundry .camp-name b { color: #38674d; font-size: 13px }
 #foundry small { font-size: 13px }
 #foundry .camp-costs { grid-column: 1/-1; font-size: 13px; flex-wrap: wrap; font-weight: bold }
@@ -95,9 +95,14 @@
   #foundry .camp-steps button { font-size: 11px }
   #foundry .camp-reward {font-size: 12px}
   #foundry .camp-meals small {font-size: 11px}
-  #foundry .camp-gear i { width: 41px }
+  #foundry .camp-gear>:is(i,span) { width: 41px }
 }
 #foundry .camp-meals { gap: 3px; text-align: center }
 #foundry .camp-meals small { flex: 1; padding: 4px 0; border-radius: 8px; background: #ffe2a4 }
 #foundry .camp-meals i { display: block; width: 30px; margin: 0 auto }
 #foundry .camp-meals b { display: block; color: #3a6022 }
+
+#foundry .camp-control>span {width:26px;vertical-align:middle;margin-right:4px}
+#foundry .camp-vein {display:flex;align-items:center;gap:6px;margin:3px 0}
+#foundry .camp-vein:last-child {margin-bottom:9px}
+#foundry .camp-vein span {width:27px}

@@ -10,7 +10,7 @@ import { errands } from './foundry.js'
 import { delveIcon } from './delve-atlas.js'
 import { itemIcon } from './bag.js'
 import { count, items } from './items.js'
-import { cavern, caverns, closest, dodgeCost, food, maxLife, minerals, monsters, pulseCost } from './mine-rules.js'
+import { cavern, caverns, closest, dodgeCost, food, maxLife, minerals, monsters, pulseCost, veinEffects } from './mine-rules.js'
 
 const $ = s => document.querySelector(s)
 function make(parent,tag,style,text='') {
@@ -32,7 +32,6 @@ const commands = [
   ['ring','鸣铃','空格',0],['pick','采矿','E',1],['pulse','震波','Q',2],
   ['dash','闪避','Shift',3],['assist','春露','R'],['food','补给','F']
 ]
-const veins=['护盾 +4，最多 8','下一击远程双倍','重置震波并恢复 25 精力']
 
 function portrait(farm,id) {
   return id+(farm.pets.levels[id]===3?3:0)
@@ -368,7 +367,7 @@ export function setupMine(context) {
     const pattern=danger && patterns[danger.shape]
     write(cue,!hero.hp?'等待队友靠近救援':windowCast?pattern[0]+' · 现在闪避可反击！':
       danger?pattern[0]+' · '+pattern[1]:gold?'金铃 · 远程双倍 '+Math.ceil((hero.counter-now)/1000)+'s':
-      gate.open?'阶梯已开 · 伙伴历练 +1':ore?minerals[ore.kind]+' · '+veins[ore.kind]:
+      gate.open?'阶梯已开 · 伙伴历练 +1':ore?minerals[ore.kind]+' · '+veinEffects[ore.kind]:
       readyPet?pet.skill+'就绪 · '+pet.description:!cave.enemies.length?'点矿石开采，解锁阶梯':
       !hero.aim?'点击矿灵鸣铃，或采矿蓄力':pet.name+' · 默契 '+hero.bond+'/100')
     const meal=Object.keys(food).find(id=>count(f,id))

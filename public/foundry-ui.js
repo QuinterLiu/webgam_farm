@@ -1,9 +1,11 @@
+import { techniqueIcon } from './technique-atlas.js'
+import { delveIcon } from './delve-atlas.js'
 import { equipment, upgrades, errands } from './foundry.js'
 import { items, count } from './items.js'
 import { itemIcon } from './bag.js'
 import { localIcon } from './atlas.js'
 import { npcs } from './story.js'
-import { caverns, pulseCost, dodgeCost, food } from './mine-rules.js'
+import { minerals, veinEffects, caverns, pulseCost, dodgeCost, food } from './mine-rules.js'
 
 function add(parent, tag, text, css) {
   const el = document.createElement(tag)
@@ -22,9 +24,11 @@ function button(parent, text, handler) {
 
 const tabs = { gear:'装备', errands:'委托', guide:'矿洞指南' }
 const controls = [
-  ['走位','WASD','点地面移动。点矿灵或矿石，会自动走近并持续鸣铃或采矿。'],
-  ['鸣铃 / 采矿','空格 / E','空格锁定矿灵，E 就近挖矿。从星晶矿和首领身上获得星晶，带回营地升级。'],
-  ['震波 / 闪避','Q / Shift','看到红圈就闪避，获得短暂无敌。震波消耗 '+pulseCost+' 精力，闪避消耗 '+dodgeCost+'，精力自动恢复。'],
+  ['走位','WASD','点地面移动。扑跳、声弹和落岩要离开圆圈。遇到地鸣躲进内圈或退远，遇到十字裂隙走斜角，躲冲刺则向侧面走。'],
+  ['鸣铃 / 采矿','空格 / E','点矿灵或矿石，自动走近并持续鸣铃或采矿。空格和 E 可就近锁定。击碎不同矿石会获得以下效果。',[0,1]],
+  ['闪避 / 金铃','Shift','消耗 '+dodgeCost+' 精力，短暂无敌。危险区变金时闪避会获得金铃。4.5 秒内下一击距离更远，伤害翻倍，还能打断普通矿灵。',[5,4]],
+  ['震波','Q','消耗 '+pulseCost+' 精力，震慑周围的普通矿灵。精力自动恢复。',[2]],
+  ['伙伴','R','入矿带 40 默契，鸣铃命中 +10，采完一处矿 +25，完美闪避 +40。攒满 100 点亮伙伴技能。进下一层保留默契。'],
   ['补给 / 救援','F','吃共享背包里的料理回血。点倒下的队友可救援。全员倒下会回营地，保留掉落。']
 ]
 
@@ -81,7 +85,7 @@ export function setupFoundry({getFarm,act}) {
     for (const [id,spec] of Object.entries(equipment)) {
       const level = mine[id]
       const row = add(page,'div',null,'camp-gear')
-      row.append(itemIcon(spec.icon))
+      row.append(id==='bell'?techniqueIcon(0):id==='pick'?techniqueIcon(1):itemIcon(spec.icon))
       const detail = add(row,'div')
       const head = add(detail,'div',null,'camp-name')
       add(head,'strong',spec.name)
@@ -169,11 +173,18 @@ export function setupFoundry({getFarm,act}) {
       add(label,'small',start+'–'+(start+4)+' 层')
     }
     add(page,'p','击退全部矿灵，挖两处矿，点梯子带队下层。第 5、10、15 层有守护巨像，挖一处矿即可。通关第 5、10 层后，可从下一层出发。')
-    for (const [name,key,explanation] of controls) {
+    for (const [name,key,explanation,icons] of controls) {
       const row = add(page,'div',null,'camp-control')
+      for (const i of icons || []) row.append(techniqueIcon(i))
       add(row,'strong',name)
       add(row,'kbd',key)
       add(row,'p',explanation)
+      if (key==='空格 / E') {
+        for (const [i,name] of minerals.entries()) {
+          const vein=add(row,'small',name+' · '+veinEffects[i],'camp-vein')
+          vein.prepend(delveIcon(i+4))
+        }
+      }
     }
     const meals = add(page,'div',null,'camp-meals')
     for (const [id,hp] of Object.entries(food)) {

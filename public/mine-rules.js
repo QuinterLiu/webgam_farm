@@ -15,3 +15,4 @@ export const dodgeCost = 20
 export const food = {tea:12,bread:16,soup:22,pie:26,cake:32}
 export const cavern = level => caverns[Math.floor((level-1)/5)]
 export const closest = (hero, list) => list.reduce((a,b)=>!a || distance(hero,b)<distance(hero,a)?b:a,null)
+export const veinEffects=['护盾 +4，最多 8','下一击远程双倍','重置震波并恢复 25 精力']
