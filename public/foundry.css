@@ -1,0 +1,103 @@
+#foundry {
+  width: 524px;
+  max-width: 96vw;
+  max-height: 94svh;
+  overscroll-behavior: contain;
+  background: #ffe4a8;
+  border: 3px solid #60351e;
+  box-shadow: inset 0 0 0 4px #df9949, 0 5px #522b18;
+  padding: clamp(12px,3vw,19px);
+  font-size: 15px;
+}
+#foundry :is(.camp-top,.camp-tabs,.camp-steps,.camp-name,.camp-costs,.camp-letter,.camp-reward,.camp-route,.camp-meals) {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+#foundry button { font-size: 14px; padding: 7px 10px }
+#foundry .camp-top { justify-content: space-between; flex-wrap: wrap }
+#foundry .camp-top strong { font-size: 19px }
+#foundry .camp-top b {
+  margin-left: auto;
+  color: #ffeda6;
+  background: #683c25;
+  border-radius: 18px;
+  font-size: 13px;
+  padding: 5px 10px;
+}
+#foundry .camp-tabs { margin: 14px 0 12px }
+#foundry :is(.camp-tabs,.camp-steps) button { flex: 1; padding: 7px 0 }
+#foundry button[aria-pressed=true] {
+  color: #fff7d0;
+  background: #477443;
+  box-shadow: inset 0 2px #94b855, inset 0 -3px #315430, 0 2px #532e1b;
+}
+#foundry .camp-panel {
+  background: #fff2ca;
+  border-radius: 12px;
+  border: 2px solid #a9622e;
+  padding: 12px;
+}
+#foundry .camp-gear {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 7px 12px;
+  align-items: center;
+  padding: 11px 0;
+  border-bottom: 2px dashed #e7ba72;
+}
+#foundry .camp-gear:first-child { padding-top: 0 }
+#foundry .camp-gear i { width: 48px }
+#foundry .camp-name b { color: #38674d; font-size: 13px }
+#foundry small { font-size: 13px }
+#foundry .camp-costs { grid-column: 1/-1; font-size: 13px; flex-wrap: wrap; font-weight: bold }
+#foundry .camp-costs span { flex: 1; white-space: nowrap; text-align: center; padding: 5px; border-radius: 7px }
+#foundry .camp-costs .met { background: #e4edb6; color: #375229 }
+#foundry .camp-costs .short { background: #ffdbb4; color: #8b341e }
+#foundry .camp-note { margin-top: 10px; color: #77502a }
+#foundry .camp-steps button { font-size: 13px; border-width: 1px }
+#foundry .camp-letter { margin: 16px 0 8px }
+#foundry .camp-letter > span { width: 66px }
+#foundry .camp-letter strong { font-size: 18px }
+#foundry .camp-letter small { color: #975827 }
+#foundry p { margin: 6px 0 12px; line-height: 1.7 }
+#foundry .camp-reply { background: #ffdf9e; border-radius: 8px; padding: 10px }
+#foundry .camp-reward { flex-wrap: wrap; font-size: 14px; color: #466726; margin: 12px 0 }
+#foundry :is(.camp-costs,.camp-reward) i { width: 24px; margin-right: 4px }
+#foundry .camp-panel > button { width: 100% }
+#foundry .camp-route > div {
+  flex: 1;
+  text-align: center;
+  background: #ead3ac;
+  padding: 6px 0;
+  border-radius: 8px;
+}
+#foundry .camp-route .unlocked { background: #d7ecae; color: #355629 }
+#foundry .camp-control { border-top: 1px dashed #ba7e47; padding-top: 7px }
+#foundry .camp-control p { font-size: 14px; margin: 3px 0 7px }
+#foundry kbd {
+  float: right;
+  padding: 1px 8px;
+  border-radius: 5px;
+  background: #74432b;
+  color: #fff8db;
+  font: bold 13px/1.5 monospace;
+}
+#foundry .camp-status:not(:empty) { text-align: center; font-size: 14px; margin-top: 10px; font-weight: bold }
+@media (max-width: 430px) {
+  #foundry { font-size: 14px }
+  #foundry .camp-panel { padding: 9px }
+  #foundry .camp-top strong { font-size: 16px }
+  #foundry .camp-top b { padding: 4px 7px; font-size: 12px }
+  #foundry .camp-costs { font-size: 12px; gap: 4px }
+  #foundry .camp-costs span { padding: 4px 2px }
+  #foundry .camp-steps { gap: 3px }
+  #foundry .camp-steps button { font-size: 11px }
+  #foundry .camp-reward {font-size: 12px}
+  #foundry .camp-meals small {font-size: 11px}
+  #foundry .camp-gear i { width: 41px }
+}
+#foundry .camp-meals { gap: 3px; text-align: center }
+#foundry .camp-meals small { flex: 1; padding: 4px 0; border-radius: 8px; background: #ffe2a4 }
+#foundry .camp-meals i { display: block; width: 30px; margin: 0 auto }
+#foundry .camp-meals b { display: block; color: #3a6022 }
