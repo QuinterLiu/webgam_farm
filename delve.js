@@ -67,7 +67,7 @@ function floor(cave,level,now) {
   })
   const spots = [[26,39],[74,39],[50,55],[50,40]]
   function spirit(kind,[x,y],i) {
-    const hp = [10,8,15,42][kind]+Math.floor((level-1)*.8)+(kind===3?tier*16:0)
+    const hp = [10,8,15,42+Math.max(0,cave.heroes.length-1)*(20+8*tier)][kind]+Math.floor((level-1)*.8)+(kind===3?tier*16:0)
     cave.enemies.push({
       id:'e'+i,kind,x,y,hp,max:hp,next:now+1800+i*370,wind:null,stun:0
     })
