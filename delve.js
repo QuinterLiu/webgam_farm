@@ -25,6 +25,9 @@ function place(slot) {
 }
 function addHero(cave,farm,slot,now,pet) {
   if (cave.away[slot]) {
+    // The same slot keeps its charge, location, health and cooldowns. Changing
+    // the selected pet in camp cannot reset any expedition resource.
+    cave.away[slot].pet=pet
     cave.heroes.push(cave.away[slot])
     delete cave.away[slot]
     return

@@ -278,3 +278,15 @@ test('同队同种伙伴每层只成长一次，个人默契跨层保留',()=>{
   assert.deepEqual(cave.heroes.map(h=>h.bond),[100,40,0])
   assert.deepEqual(farm.pets.trips,[1,0,1])
 })
+
+test('同层回营换伴保留个人默契、伤势和冷却，不会补满或额外发奖',()=>{
+  const {cave,act,hero}=expedition([0,1],[1,1,1])
+  hero.bond=20
+  hero.hp=17
+  act('dash')
+  act('leave')
+  const saved=structuredClone(cave.away[0])
+  act('enter',{pet:2})
+  assert.deepEqual(cave.heroes.find(h=>!h.slot),{...saved,pet:2})
+  assert.throws(()=>act('assist'),/默契未满/)
+})

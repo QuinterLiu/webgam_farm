@@ -108,19 +108,21 @@ export function setupCompanions({getFarm,act,getPet,selectPet,bag}) {
     const pet=companions[focus], level=levels[focus]
     const goal=petGoal(farm,focus)
     // Ignore unrelated changes such as crops sold or harvested by another player.
-    const key=JSON.stringify([focus,active,levels,trips,goal,pending])
+    const ready=companions.map((_,i)=>!!petGoal(farm,i)?.ready)
+    const key=JSON.stringify([focus,active,levels,trips,goal,pending,ready])
     if (key===revision) return
     revision=key
     roster.forEach((b,id)=>{
       const state=levels[id]
       b.disabled=pending
       b.setAttribute('aria-pressed',id===focus)
+      b.classList.toggle('has-post',ready[id])
       if (b.dataset.state===state+'-'+active) return
       b.dataset.state=state+'-'+active
       b.replaceChildren(familiarIcon(id+(state===3?3:0)))
       const label=add(b,'div')
       add(label,'b',null,companions[id].name)
-      add(label,'small',null,!state?'可邀请':active===id?'出战中':state+' 级')
+      add(label,'small',null,!state?'待邀请':active===id?'出战中':state+' 级')
     })
 
     detail.replaceChildren()
