@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="bag.css">
 <link rel="stylesheet" href="foundry.css">
 <link rel="stylesheet" href="mine.css">
+<link rel="stylesheet" href="companions.css">
 <script type="module" src="app.js"></script>
 </head>
 <body>
@@ -39,6 +40,7 @@
     <button class="spot" id="coop"><i class="ranch r3"></i><span>鸡舍</span></button>
     <button class="spot" id="shop"><i class="ranch r6"></i><span>喷灌</span></button>
     <button class="spot" id="chest"><i class="ranch r7"></i><span>成就</span></button>
+    <button id="farm-pet" hidden></button>
     <div id="explore"></div>
     <div id="mine">
       <div id="mine-camp" hidden>
@@ -47,16 +49,18 @@
         <div id="mine-routes"></div>
         <button id="mine-start"></button>
         <div class="mine-links">
+          <button id="mine-pet">伙伴小屋</button>
           <button data-foundry="gear">装备升级</button>
           <button data-foundry="errands">镇民委托</button>
           <button data-foundry="guide">矿洞指南</button>
         </div>
       </div>
       <div id="arena" aria-label="矿洞战场"></div>
+      <div id="mine-cue"></div>
       <button id="mine-goal" disabled></button>
       <button id="mine-retreat">回营</button>
       <div id="mine-dock">
-        <div id="mine-vitals"><b id="mine-hp" aria-label="生命"></b><b id="mine-sp" aria-label="精力"></b></div>
+        <div id="mine-vitals"><b id="mine-guard" hidden></b><b id="mine-hp" aria-label="生命"></b><b id="mine-sp" aria-label="精力"></b></div>
         <div id="mine-actions"></div>
       </div>
     </div>

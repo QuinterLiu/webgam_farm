@@ -13,9 +13,10 @@ main[data-zone="mine"] #mine-side .card {display:block}
 #mine-levels {display:block;text-align:center;font-size:13px}
 #mine-crew {margin-top:10px}
 .miner-line {display:flex;align-items:center;gap:6px;margin:5px 0}
-.miner-line i {width:32px}
+.miner-line i {width:29px}
+.miner-line span {width:25px;flex:none;margin-left:-7px}
 .miner-line b {text-overflow:ellipsis;overflow:hidden;white-space:nowrap;max-width:42%}
-.miner-line strong {margin-left:auto;color:#42732a}
+.miner-line strong {margin-left:auto;white-space:nowrap;color:#42732a}
 .miner-line strong.low {color:#b13121}
 #mine-hint {line-height:1.65;font-size:13px;color:#855330;border-top:1px dashed #d9a76c;padding-top:7px}
 #mine-camp {
@@ -45,7 +46,7 @@ main[data-zone="mine"] #mine-side .card {display:block}
   background:#422719f5;border:2px solid #31190b;box-shadow:inset 0 0 0 2px #b77439,0 3px #291309;
   padding:.5em .65em;gap:.65em;border-radius:14px
 }
-#mine-vitals {width:21%;display:grid;gap:4px}
+#mine-vitals {position:relative;width:19%;display:grid;gap:4px}
 #mine-vitals b {
   font-size:clamp(10px,1.65cqw,16px);text-align:center;white-space:nowrap;line-height:1.45;border-radius:6px;
   background:linear-gradient(to right,var(--color) var(--fill),#291d1b var(--fill));
@@ -53,9 +54,9 @@ main[data-zone="mine"] #mine-side .card {display:block}
 }
 #mine-hp {--color:#cc4937}
 #mine-sp {--color:#137e88}
-#mine-actions {flex:1;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.3em}
-.skill {position:relative;display:flex;justify-content:center;align-items:center;gap:.24em;font-size:1em;padding:.35em .12em;line-height:1.26;background:#ffe6a8}
-.skill>span,.skill>i {width:2.1em}
+#mine-actions {flex:1;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:.3em}
+.skill {position:relative;display:flex;justify-content:center;align-items:center;gap:.16em;font-size:.93em;padding:.35em .12em;line-height:1.26;background:#ffe6a8}
+.skill>span:first-child,.skill>i {width:1.96em}
 .skill.locked {background:#ffbd4b;outline:2px solid #fff686}
 .skill small {font-weight:600;color:#885225;font-size:.7em}
 .skill[data-wait]:not([data-wait=""])::after {
@@ -68,7 +69,7 @@ main[data-zone="mine"] #mine-side .card {display:block}
   #mine-vitals {gap:2px;width:20%}
   .skill {display:grid;justify-items:center;gap:1px;font-size:clamp(10px,2.8cqw,14px);border-width:1px;border-radius:6px;padding:2px 0 3px}
   .skill small {display:none}
-  .skill>span,.skill>i {width:1.95em}
+  .skill>span:first-child,.skill>i {width:1.95em}
   #mine-actions {gap:3px}
 }
 @media(max-width:360px){
@@ -77,7 +78,7 @@ main[data-zone="mine"] #mine-side .card {display:block}
   #mine-headline {font-size:15px}
   #mine-start {padding:.33em;margin:.52em auto}
   #mine-dock {bottom:.6%;padding:4px 5px 5px}
-  .skill>span,.skill>i {width:1.75em}
+  .skill>span:first-child,.skill>i {width:2em}
   #mine-routes small {font-size:9px}
 }
 /* Feet are the simulation anchor. The selection ring and the hit signal
@@ -120,30 +121,87 @@ main[data-zone="mine"] #mine-side .card {display:block}
 #arena .stairs {width:12%;z-index:90}
 .stairs span {width:100%;filter:drop-shadow(0 0 5px #fff39a)}
 .stairs b {position:absolute;top:91%;background:#fff5bc;color:#643e20;border-radius:6px;padding:2px .4em;white-space:nowrap;font-size:.88em}
-#arena :is(.warning,.mine-fx,.footprint) {position:absolute;translate:-50% -50%;border-radius:50%;pointer-events:none}
-.warning {border:2px dashed #ffc3a2;background:#c905228c;box-shadow:0 0 0 2px #ce132a,0 0 11px #ff4225}
-.warning span {position:absolute;inset:0;background:#ff573c99;border:2px solid #fff3bb;border-radius:50%;transition:transform .1s linear}
+#arena :is(.mine-fx,.footprint) {position:absolute;translate:-50% -50%;border-radius:50%;pointer-events:none}
 .footprint {border:2px solid #fff5b9;width:4%;aspect-ratio:1;background:#c7ee805c}
 .mine-fx {z-index:210;animation:ripple .46s ease-out forwards}
 .mine-fx.ring {border:2px solid #ffea85;box-shadow:0 0 12px #ffdd56,inset 0 0 14px #ffeb90}
 .mine-fx.pulse {border:4px solid #fff;box-shadow:0 0 19px #73efff,inset 0 0 40px #61f7fd;background:#97ceff40}
-.mine-fx.blast {border:3px solid #ffb456;background:#f45c30a1}
+
 .mine-fx:is(.dash,.chip,.swing) {width:12%;height:8%;background:#fbedc055;border:2px dotted #fff9c4}
-#arena .mine-fx:is(.hurt,.hit,.heal,.loot,.help) {
+#arena .mine-fx:is(.hurt,.hit,.heal,.loot,.help,.perfect,.guard,.assist) {
   font-weight:bold;color:#ffe277;font-size:1em;white-space:nowrap;text-shadow:1px 1px 2px #281c26;
   animation:drift 1s both;line-height:1.6
 }
-#arena .mine-fx:is(.loot,.heal,.help) {background:#2a1716ed;padding:2px .6em;border-radius:8px;font-size:.92em}
+#arena .mine-fx:is(.loot,.heal,.help,.perfect,.guard,.assist) {background:#2a1716ed;padding:2px .6em;border-radius:8px;font-size:.92em}
 #arena .mine-fx.heal {color:#a6ff88}
 #arena .mine-fx:is(.hurt,.help) {color:#fff1de;background:#b42d1f;border-radius:7px;padding:0 .25em}
 @keyframes soar {to{transform:translateY(-8%)}}
 @keyframes ripple {from{scale:.15}to{scale:1;opacity:0}}
 @keyframes drift {0%{transform:translateY(0)}65%{opacity:1}100%{transform:translateY(-2.5em);opacity:0}}
 @media(prefers-reduced-motion:reduce) {
-  #arena .piece,.warning span {transition:none}
+  #arena .piece {transition:none}
   #arena .enemy[data-kind="1"] .figure,.mine-fx,#arena .mine-fx {animation:none!important}
 }
 #mine-extras {display:flex;margin-top:10px;justify-content:center;gap:8px}
 #mine-extras button {font-size:13px;padding:4px 8px}
 #mine-extras button[aria-pressed=true] {background:#537f40;color:#fff2bc;box-shadow:inset 0 -2px #36552a,0 2px #513320}
 #mine-brew {flex:1}
+
+/* Each warning is the server's snapshot of a fixed attack, under unit feet. */
+.warning,.impact {position:absolute;inset:0;pointer-events:none}
+.warning svg,.impact svg {display:block;width:100%;height:100%;overflow:hidden}
+.warning path {fill:#ec3229;fill-opacity:var(--heat);stroke:#ffceb0;stroke-width:2;stroke-dasharray:6 3;filter:drop-shadow(0 0 3px #af1212)}
+.warning.perfect path {fill:#ff9b26;stroke:#fff3a4;stroke-width:3;stroke-dasharray:none;filter:drop-shadow(0 0 4px #ffb414)}
+.impact {animation:fade-out .36s ease-in forwards}
+.impact path {fill:#ff5a3877;stroke:#ffae64;stroke-width:3}
+.impact.counter {z-index:109}
+.impact.counter path {stroke:#fff6ac;stroke-width:5;filter:drop-shadow(0 0 4px #ffb414)}
+@keyframes fade-out {to{opacity:0}}
+#mine-cue {
+  position:absolute;top:12%;left:50%;translate:-50% 0;pointer-events:none;white-space:nowrap;
+  border-radius:.55em;padding:.24em .8em;background:#132724da;color:#ffedbc;
+  font-size:clamp(10px,1.82cqw,17px);font-weight:bold;box-shadow:0 1px 1px #1e1416aa
+}
+#mine-cue[data-state=danger] {background:#9f271d;color:#fff0d3;outline:1px solid #ffa365}
+#mine-cue[data-state=gold] {background:#ffcf55;color:#64300c;outline:2px solid #fff6af}
+#mine-guard:not([hidden]) {
+  position:absolute;bottom:calc(100% + 1em);left:0;display:flex;gap:.4em;align-items:center;
+  background:#174376;color:#e9fbff;padding:1px .6em;border:1px solid #9ce8ff
+}
+#mine-guard span:first-child {width:1.3em}
+#arena .guarded::before {border:2px solid #a8e9ff;box-shadow:0 0 9px #68ddff,inset 0 0 6px #42afff}
+#arena .frozen .figure {filter:drop-shadow(0 0 6px #9bffff) brightness(1.24);animation-play-state:paused}
+#arena .frozen .nametag {display:block;background:#1d638a;color:#ebfdff}
+#arena .mine-fx:is(.guard,.assist) {color:#a3edff}
+#arena .mine-fx.assist[data-pet="2"] {color:#ffb267}
+#arena .mine-fx.assist[data-pet="0"] {color:#c6ff83}
+#arena .mine-fx span {vertical-align:middle;width:1.55em;margin-right:.2em}
+#arena .follower {position:absolute;right:86%;bottom:0%;width:48%;line-height:0;filter:drop-shadow(0 2px 1px #223021)}
+#arena .follower span {width:100%}
+#arena .follower.charged {filter:drop-shadow(0 0 3px #ffdb42)}
+#arena .down .follower {display:none}
+.skill.primed {background:#ffda5c;outline:2px solid #fffaac;box-shadow:inset 0 -3px #df8532,0 0 9px #ffcb6c}
+.skill div {display:grid;justify-items:center}
+.skill[data-skill="assist"]:disabled {opacity:.95;filter:none;background:#d4bea1}
+.skill .bond {position:absolute;bottom:0;left:8%;height:10%;width:84%;border-radius:6px;border:1px solid #502719;background:linear-gradient(to right,#8bea62 var(--bond),#573821 var(--bond))}
+.skill[data-skill="assist"] {padding-bottom:.48em}
+.mine-links {grid-template-columns:repeat(4,minmax(0,1fr))}
+#mine-pet {display:flex;align-items:center;justify-content:center;gap:.1em}
+#mine-pet span {width:1.55em}
+#farm-pet:not([hidden]) {
+  position:absolute;z-index:1;top:33%;left:86%;translate:-50% -50%;display:grid;justify-items:center;
+  background:none;border:none;box-shadow:none;padding:0;font-size:clamp(10px,1.55cqw,16px)
+}
+main:not([data-zone="farm"]) #farm-pet:not([hidden]) {display:none}
+#farm-pet span {width:7.5cqw;filter:drop-shadow(0 2px 1px #67391980)}
+#farm-pet b {background:#ffebad;border:2px solid #683b22;border-radius:7px;box-shadow:0 2px #522b18;padding:0 .32em;white-space:nowrap}
+#farm-pet.ready b {background:#a2e263}
+@container (max-width:680px) {
+  #farm-pet:not([hidden]) {left:87.5%;top:32.5%}
+  #farm-pet span {width:9cqw}
+  #mine-cue {top:15%}
+  #mine-pet span {width:1.4em}
+  .mine-links {gap:.3em}
+  .mine-links button {font-size:clamp(10px,2.85cqw,14px);border-radius:7px}
+  #mine-guard:not([hidden]) {bottom:calc(100% + .7em)}
+}

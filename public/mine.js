@@ -1,3 +1,9 @@
+import { setupCompanions } from './companions-ui.js'
+import { companions, petGoal, petPower } from './companions.js'
+import { familiarIcon } from './familiar-atlas.js'
+import { techniqueIcon } from './technique-atlas.js'
+import { patterns, perfectWindow, threat } from './hazards.js'
+import { tell, impact } from './mine-signals.js'
 import { setupMineSound } from './mine-sound.js'
 import { setupFoundry } from './foundry-ui.js'
 import { errands } from './foundry.js'
@@ -23,13 +29,54 @@ function position(e,pt) {
 }
 const directions = { w:[0,-1],a:[-1,0],s:[0,1],d:[1,0],arrowup:[0,-1],arrowleft:[-1,0],arrowdown:[0,1],arrowright:[1,0] }
 const commands = [
-  ['ring','鸣铃','空格','bell'],['pick','采矿','E',5],['pulse','震波','Q','charm'],
-  ['dash','闪避','Shift',1],['food','补给','F','bread']
+  ['ring','鸣铃','空格',0],['pick','采矿','E',1],['pulse','震波','Q',2],
+  ['dash','闪避','Shift',3],['assist','春露','R'],['food','补给','F']
 ]
+const veins=['护盾 +4，最多 8','下一击远程双倍','重置震波并恢复 25 精力']
+
+function portrait(farm,id) {
+  return id+(farm.pets.levels[id]===3?3:0)
+}
+
+function replaceIcon(node,frame,create) {
+  if (node.dataset.frame===String(frame)) return
+  node.dataset.frame=frame
+  const icon=create(frame)
+  if (node.firstChild) node.firstChild.replaceWith(icon)
+  else node.append(icon)
+}
 
 export function setupMine(context) {
   const {act,art,getFarm,getSlot,getPlayers,log}=context
   const workshop=setupFoundry(context)
+  const petKey='companion'+location.hash
+  let choice=Number(localStorage.getItem(petKey))
+  const getPet=()=>getFarm()?.pets.levels[choice]?choice:0
+  const stable=setupCompanions({...context,getPet,selectPet:id=>{
+    choice=id
+    localStorage.setItem(petKey,id)
+    refresh()
+  }})
+  const farmPet=$('#farm-pet')
+  const minePet=$('#mine-pet')
+  farmPet.onclick=minePet.onclick=()=>stable.open()
+  function companionsView() {
+    stable.refresh()
+    const farm=getFarm()
+    if (!farm?.pets) return
+    const id=getPet(), level=farm.pets.levels[id]
+    const ready=companions.some((_,i)=>petGoal(farm,i)?.ready)
+    const key=[id,level,ready].join('/')
+    if (farmPet.dataset.key===key) return
+    farmPet.dataset.key=key
+    farmPet.hidden=false
+    farmPet.classList.toggle('ready',ready)
+    farmPet.replaceChildren(familiarIcon(portrait(farm,id)))
+    make(farmPet,'b','',ready?'伙伴 · 可成长':'伙伴 · '+level+'级')
+    minePet.replaceChildren(familiarIcon(portrait(farm,id)))
+    make(minePet,'b','',companions[id].name)
+    farmPet.title=minePet.title='伙伴小屋 · '+companions[id].name+' · '+companions[id].description
+  }
   const sounds=setupMineSound($('#mine-audio'))
   $('#mine-brew').onclick=()=>context.bag.open('craft','tea')
   const scene=$('#scene')
@@ -67,13 +114,17 @@ export function setupMine(context) {
   for (const [id,label,key,icon] of commands) {
     const b=make($('#mine-actions'),'button','skill')
     b.dataset.skill=id
-    b.append(typeof icon==='number'?delveIcon(icon):itemIcon(icon))
-    const words=make(b,'div','',label)
+    b.append(id==='food'?itemIcon('bread'):id==='assist'?familiarIcon(0):techniqueIcon(icon))
+    const words=make(b,'div','')
+    make(words,'b','',label)
     make(words,'small','',key)
     b.title=label+' · '+key
     b.onclick=()=>skill(id)
     skills[id]=b
   }
+  const gauge=make(skills.assist,'span','bond')
+  gauge.setAttribute('aria-hidden','true')
+  $('#mine-guard').append(techniqueIcon(6),document.createElement('span'))
   skills.pulse.title='震波 · Q · 消耗 '+pulseCost+' 精力，震慑周围的小型矿灵'
   skills.dash.title='闪避 · Shift · 消耗 '+dodgeCost+' 精力，短暂无敌'
   function walk() {
@@ -91,9 +142,9 @@ export function setupMine(context) {
       event.preventDefault()
       keys.add(key)
       walk()
-    } else if (hero && [' ','e','q','f','shift'].includes(key)) {
+    } else if (hero && [' ','e','q','f','r','shift'].includes(key)) {
       event.preventDefault()
-      if (!event.repeat) skill(({' ':'ring',e:'pick',q:'pulse',f:'food',shift:'dash'})[key])
+      if (!event.repeat) skill(({' ':'ring',e:'pick',q:'pulse',r:'assist',f:'food',shift:'dash'})[key])
     }
     return true
   }
@@ -103,7 +154,7 @@ export function setupMine(context) {
     request('go',{x:100*(e.clientX-r.x)/r.width,y:100*(e.clientY-r.y)/r.height})
   }
   $('#mine-retreat').onclick=()=>request('leave')
-  $('#mine-start').onclick=()=>request('enter',{level:chosen})
+  $('#mine-start').onclick=()=>request('enter',{level:chosen,pet:getPet()})
   $('#mine-goal').onclick=()=>{if (cave?.gate?.open) request('aim',{target:'gate'})}
   for (const b of root.querySelectorAll('[data-foundry]')) b.onclick=()=>workshop.open(b.dataset.foundry)
 
@@ -150,7 +201,7 @@ export function setupMine(context) {
     write($('#mine-best'),'最深 '+m.best+' / 15 层')
     write($('#mine-stats'),'星晶 '+m.shards+'　铜矿 '+count(f,'ore')+'　石料 '+count(f,'stone'))
     write($('#mine-levels'),'共鸣铃 '+m.bell+'　护身灯 '+m.lamp+'　矿镐 '+m.pick)
-    const path=cave.heroes.map(h=>[h.slot,name(h.slot),h.hp,h.aim,Math.floor(h.aid*10)])
+    const path=cave.heroes.map(h=>[h.slot,name(h.slot),h.hp,h.aim,h.pet,h.shield,h.bond,f.pets.levels[h.pet],Math.floor(h.aid*10)])
     const key=JSON.stringify([path,m.lamp,m.errands,m.rocks,m.slain,!!hero])
     if (crewKey===key) return
     crewKey=key
@@ -159,17 +210,20 @@ export function setupMine(context) {
       for (const h of cave.heroes) {
         const node=make(roster,'div','miner-line')
         node.append(art(h.slot))
+        const pet=familiarIcon(portrait(f,h.pet))
+        pet.title=companions[h.pet].name+' · 默契 '+h.bond+' / 100'
+        node.append(pet)
         make(node,'b','',name(h.slot))
         const action=h.hp?({e:'鸣铃',r:'采矿',h:'救援',g:'下层'})[h.aim?.[0]] || '探索':'待救援'
         make(node,'small','',action)
-        make(node,'strong',h.hp?'':'low',h.hp+'/'+maxLife(m))
+        make(node,'strong',h.hp?'':'low',h.hp+'/'+maxLife(m)+(h.shield?' +'+h.shield:''))
       }
     } else {
       make(roster,'b','',errands[m.errands]?.title || '矿工委托已全部完成')
       make(roster,'p','','采矿 '+m.rocks+' 次 · 击退 '+m.slain+' 只 · 首领 '+m.cores+' 次')
     }
     write($('#mine-party'),cave.level?'探矿队 · '+cave.heroes.length+' 人':'镇民委托 · '+m.errands+'/5')
-    write($('#mine-hint'),hero?'点目标持续攻击或采矿，红圈亮起时移开或闪避。点倒地队友可救援。'
+    write($('#mine-hint'),hero?'点目标持续鸣铃或采矿，金色预警时闪避可反击。点倒地队友救援。默契满后点伙伴施放技能。'
       :'每层掉落即时入库，最后一人离开时结束探矿。下次可从已解锁的升降梯出发。')
   }
 
@@ -208,32 +262,57 @@ export function setupMine(context) {
     el.classList.toggle('selected',hero.aim===o.id)
     el.classList.toggle('casting',!!o.wind)
     if (enemy) el.dataset.kind=o.kind
+    const frozen=o.frozen>now
+    el.classList.toggle('frozen',frozen)
+    el.classList.toggle('guarded',o.shield>0)
+    if (o.id===hero.id) {
+      let pet=el.querySelector('.follower')
+      if (!pet) {
+        pet=document.createElement('div')
+        pet.className='follower'
+        el.insertBefore(pet,el.lastChild)
+      }
+      replaceIcon(pet,portrait(getFarm(),o.pet),familiarIcon)
+      pet.classList.toggle('charged',o.bond===100)
+    }
     const tag=el.querySelector('small')
-    write(tag,down?(o.aid?'救援中':'救助'):boss && o.hp<=o.max/2?'巨像 · 激怒':label)
+    write(tag,frozen?'冰冻 '+Math.ceil((o.frozen-now)/1000)+'s':down?(o.aid?'救援中':'救助'):boss && o.hp<=o.max/2?'巨像 · 激怒':label)
     const bar=el.lastChild
     bar.hidden=!friend && !enemy && o.hp===o.max || down && !o.aid
     bar.firstChild.style.width=(down?o.aid:o.hp/(friend?maxLife(getFarm().mine):o.max))*100+'%'
     if (o.wind) {
-      const w=o.wind
-      const warn=track('wind'+o.id,'div','warning',b=>make(b,'span',''))
-      position(warn,w)
-      warn.style.width=warn.style.height=2*w.size+'%'
-      warn.firstChild.style.transform='scale('+Math.min(1,1-(w.at-now)/w.wait)+')'
+      const warn=track('wind'+o.id,'div','warning')
+      tell(warn,o.wind,now,o.wind===windowCast)
     }
   }
+  let windowCast
   function showEffect(event) {
     const {type,text,size}=event
     sounds.play(type)
+    if (type==='counter' || type==='blast') {
+      const flash=make(arena,'div','impact '+type)
+      impact(flash,event)
+      setTimeout(()=>flash.remove(),380)
+      return
+    }
     const e=make(arena,'div','mine-fx '+type,text)
+    if (type==='heal') e.prepend(techniqueIcon(7))
+    if (type==='assist') {
+      e.prepend(familiarIcon(portrait(getFarm(),event.pet)))
+      e.dataset.pet=event.pet
+    }
     if (size) {
       e.style.width=e.style.height=(2*size)+'%'
     }
-    position(e,text?{x:Math.max(14,Math.min(86,event.x)),y:event.y-9}:event)
+    position(e,text?{x:Math.max(14,Math.min(86,event.x)),y:event.y-(type==='assist'?3:10)}:event)
     setTimeout(()=>e.remove(),text?1050:470)
     if (type==='loot' || type==='heal') log(text)
   }
   function fight(now) {
     const f=getFarm()
+    const danger=hero.hp && threat(cave,hero,now)
+    const canDash=hero.dodge<=now && hero.energy>=dodgeCost
+    windowCast=danger && danger.at-now<=perfectWindow && canDash?danger:null
     for (const el of pieces.values()) el.visible=false
     for (const r of cave.rocks) actor(r,'rock',now)
     for (const e of cave.enemies) actor(e,'enemy',now)
@@ -264,13 +343,41 @@ export function setupMine(context) {
     $('#mine-sp').style.setProperty('--fill',hero.energy+'%')
     write($('#mine-hp'),'♥ '+hero.hp+'/'+life)
     write($('#mine-sp'),'◆ '+Math.floor(hero.energy))
+    const guard=$('#mine-guard')
+    guard.hidden=!hero.shield
+    write(guard.lastChild,'护盾 '+hero.shield)
+    const pet=companions[hero.pet]
+    const power=petPower(hero.pet,f.pets.levels[hero.pet])
+    const canUse=power.heal?cave.heroes.some(h=>h.hp && (h.hp<life || h.shield<power.shield)):!!cave.enemies.length
+    const readyPet=hero.bond===100 && canUse
+    const gold=hero.counter>now && cave.enemies.length>0
+    replaceIcon(skills.ring,gold?4:0,techniqueIcon)
+    skills.ring.classList.toggle('primed',gold)
+    replaceIcon(skills.dash,windowCast?5:3,techniqueIcon)
+    skills.dash.classList.toggle('primed',!!windowCast)
+    const assist=skills.assist
+    replaceIcon(assist,portrait(f,hero.pet),familiarIcon)
+    assist.classList.toggle('primed',readyPet)
+    write(assist.querySelector('b'),pet.skill)
+    assist.title=pet.name+' · '+pet.description+' · 默契 '+hero.bond+'/100'
+    assist.setAttribute('aria-label',assist.title)
+    gauge.style.setProperty('--bond',hero.bond+'%')
+    const ore=cave.rocks.find(r=>r.id===hero.aim)
+    const cue=$('#mine-cue')
+    cue.dataset.state=windowCast?'gold':danger?'danger':gold?'gold':''
+    const pattern=danger && patterns[danger.shape]
+    write(cue,!hero.hp?'等待队友靠近救援':windowCast?pattern[0]+' · 现在闪避可反击！':
+      danger?pattern[0]+' · '+pattern[1]:gold?'金铃 · 远程双倍 '+Math.ceil((hero.counter-now)/1000)+'s':
+      gate.open?'阶梯已开 · 伙伴历练 +1':ore?minerals[ore.kind]+' · '+veins[ore.kind]:
+      readyPet?pet.skill+'就绪 · '+pet.description:!cave.enemies.length?'点矿石开采，解锁阶梯':
+      !hero.aim?'点击矿灵鸣铃，或采矿蓄力':pet.name+' · 默契 '+hero.bond+'/100')
     const meal=Object.keys(food).find(id=>count(f,id))
     for (const [id,btn] of Object.entries(skills)) {
       const ready=id==='dash'?hero.dodge:id==='pulse'?hero.pulse:0
       const wait=Math.max(0,ready-now)
       btn.disabled=!hero.hp || wait>0 || (id==='dash' && hero.energy<dodgeCost) ||
         (id==='pulse' && hero.energy<pulseCost) || (id==='food' && (!meal || hero.hp===life)) ||
-        (id==='ring' && !cave.enemies.length) || (id==='pick' && !cave.rocks.length)
+        (id==='assist' && !readyPet) || (id==='ring' && !cave.enemies.length) || (id==='pick' && !cave.rocks.length)
       btn.classList.toggle('locked',!!hero.aim && (id==='ring' && hero.aim?.startsWith('e') || id==='pick' && hero.aim?.startsWith('r')))
       btn.dataset.wait=wait?Math.ceil(wait/1000)+'s':''
     }
@@ -306,6 +413,7 @@ export function setupMine(context) {
     report()
   }
   function refresh() {
+    companionsView()
     workshop.refresh()
     if (!active || !cave) return
     if (!hero) updateCamp()
