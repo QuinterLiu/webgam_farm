@@ -83,6 +83,8 @@ function floor(cave,level,now) {
   } else {
     const num = Math.min(4,2+tier+(level%5===4?1:0))
     for (let i=0;i<num;i++) spirit((level-1+i)%3,spots[i],i)
+    // Put a visible crystal shell on one spirit just before each boss.
+    if (level%5>=3) cave.enemies[rand(num)].shell=3
   }
 }
 
@@ -117,7 +119,22 @@ function target(cave,id) {
     || cave.heroes.find(h=>h.id===id && !h.hp)
 }
 
+// Only active shatters preserve the crystal. Mark the shell spent before
+// processing a second hero's action, even if the spirit survives the hit.
+function shatter(cave,farm,enemy) {
+  if (!enemy.shell) return false
+  enemy.shell=0
+  farm.mine.shards++
+  cave.found.shards++
+  emit(cave,enemy,'shatter','破甲 · 星晶 +1')
+  return true
+}
+
 function hit(cave,farm,enemy,amount,now,stun=false) {
+  if (enemy.shell) {
+    enemy.shell--
+    amount=1
+  }
   const damage=Math.min(enemy.hp,amount)
   enemy.hp-=damage
   emit(cave,enemy,'hit','−'+damage)
@@ -270,10 +287,12 @@ function assist(cave,farm,hero,now) {
   const power=petPower(hero.pet,farm.pets.levels[hero.pet])
   const team=cave.heroes.filter(h=>h.hp)
   const before=cave.enemies.length
+  const elite=cave.enemies.find(e=>e.shell)
   if (!power.heal && !before) throw Error('本层已无矿灵')
+  const cap=maxLife(farm.mine)
+  if (power.heal && !elite && !team.some(h=>h.hp<cap || h.shield<power.shield)) throw Error('队伍状态良好')
+  if (elite) shatter(cave,farm,elite)
   if (power.heal) {
-    const cap=maxLife(farm.mine)
-    if (!team.some(h=>h.hp<cap || h.shield<power.shield)) throw Error('队伍状态良好')
     for (const h of team) {
       const amount=Math.min(cap-h.hp,power.heal)
       const guard=Math.max(0,power.shield-h.shield)
@@ -299,7 +318,7 @@ function assist(cave,farm,hero,now) {
   emit(cave,hero,'assist',companions[hero.pet].skill)
   cave.events.at(-1).pet=hero.pet
   checkGate(cave,farm)
-  return cave.enemies.length<before
+  return !!elite || cave.enemies.length<before
 }
 
 function enemyTurn(cave,e,now,dt) {
@@ -398,6 +417,7 @@ export function stepCave(cave,farm,now) {
     if (enemy) {
       h.bond=Math.min(100,h.bond+10)
       if (empowered) {
+        if (shatter(cave,farm,t)) save=true
         h.counter=0
         emit(cave,h,'counter','')
         cave.events.at(-1).to={x:t.x,y:t.y}
