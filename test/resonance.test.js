@@ -130,3 +130,151 @@ test('强化时间过去后鸣铃恢复常规距离和伤害',()=>{
   step()
   assert.equal(e.hp,20)
 })
+
+test('不能携带尚未邀请的伙伴，也不能靠请求参数伪造默契或技能',()=>{
+  const {act,hero,cave}=expedition()
+  for (const pet of [1,2,'0',-1,3,null]) assert.throws(()=>act('enter',{pet},1))
+  assert.equal(cave.heroes.length,1)
+  assert.equal(hero.pet,0)
+  assert.throws(()=>act('assist',{bond:100,pet:2}))
+  assert.equal(hero.bond,40)
+  hero.bond=100
+  assert.throws(()=>act('assist',{pet:2}))
+  assert.equal(hero.bond,100,'全员满血时不耗费治疗')
+  hero.hp=20
+  act('assist',{pet:2})
+  assert.equal(hero.hp,28)
+  assert.equal(hero.bond,0)
+  assert.throws(()=>act('assist'))
+  assert.equal(cave.enemies.length,2)
+})
+
+test('春露治疗在场队员，护盾取较高值，倒地者仍需救援',()=>{
+  const {cave,hero,act}=expedition([0,0,0],[3,0,0])
+  const [,b,c]=cave.heroes
+  Object.assign(hero,{bond:100,shield:8,hp:35})
+  b.hp=10
+  c.hp=0
+  act('assist')
+  assert.deepEqual(cave.heroes.map(h=>[h.hp,h.shield]),[[40,8],[26,6],[0,0]])
+  assert.equal(b.bond,40)
+  hero.bond=100
+  act('assist')
+  assert.deepEqual([b.hp,b.shield],[40,6])
+  hero.bond=100
+  assert.throws(()=>act('assist'))
+  assert.equal(hero.bond,100)
+})
+
+test('霜息中断已锁定的攻击，冻结全场并给全队恢复精力，震波不会缩短冻结',()=>{
+  const {hero,cave,act,time,step}=expedition([1,0],[1,3,0])
+  const b=cave.heroes[1]
+  Object.assign(hero,{bond:100,energy:50})
+  b.energy=92
+  for (const e of cave.enemies) {
+    Object.assign(e,{x:hero.x+3,y:hero.y,hp:30,max:30,next:0})
+    e.wind=cast(e,hero,1,time())
+  }
+  const thaw=time()+2700
+  act('assist')
+  assert.deepEqual(cave.heroes.map(h=>h.energy),[75,100])
+  assert.equal(hero.bond,0)
+  assert.ok(cave.enemies.every(e=>!e.wind && e.stun===thaw))
+  act('pulse')
+  step(2600)
+  assert.ok(cave.enemies.every(e=>!e.wind && e.stun===thaw))
+  step(100)
+  assert.ok(cave.enemies.every(e=>e.wind))
+})
+
+test('星火先伤及全场再追击最近的幸存者，追击击退只入库一次',()=>{
+  const {cave,hero,farm,act}=expedition([2],[1,0,3])
+  const [a,b]=cave.enemies
+  Object.assign(a,{x:hero.x,y:hero.y,hp:13,max:13})
+  Object.assign(b,{hp:13,max:13})
+  hero.bond=100
+  const before=farm.coins
+  assert.ok(act('assist'))
+  assert.deepEqual(cave.enemies,[b])
+  assert.equal(b.hp,1)
+  assert.equal(farm.coins,before+4)
+  assert.equal(farm.mine.slain,1)
+  assert.throws(()=>act('assist'))
+  assert.equal(farm.coins,before+4)
+  hero.bond=100
+  act('assist')
+  assert.equal(farm.coins,before+9)
+  assert.equal(farm.mine.slain,2)
+  hero.bond=100
+  assert.throws(()=>act('assist'))
+  assert.equal(hero.bond,100)
+})
+
+function mine(run,kind) {
+  const {act,hero,cave,step}=run
+  const rock=cave.rocks.find(r=>r.kind===kind)
+  Object.assign(hero,{x:rock.x,y:rock.y})
+  act('aim',{target:rock.id})
+  for (let i=0;i<25 && rock.hp;i++) step()
+  assert.equal(rock.hp,0)
+}
+
+test('灰岩叠盾上限八点，护盾全挡小伤害，剩余伤害再扣生命',()=>{
+  const run=expedition()
+  const {cave,hero,step,time}=run
+  hero.shield=6
+  mine(run,0)
+  assert.equal(hero.shield,8)
+  assert.equal(hero.bond,65)
+  const e=cave.enemies[0]
+  hero.immune=0
+  for (const kind of [0,2]) {
+    e.kind=kind
+    e.wind=cast(e,hero,1,time())
+    step(e.wind.wait)
+    if (!kind) assert.deepEqual([hero.hp,hero.shield],[40,4])
+  }
+  assert.deepEqual([hero.hp,hero.shield],[38,0])
+})
+
+test('铜矿碎裂才给强化鸣铃，星晶矿刷新震波并回精力',()=>{
+  const run=expedition()
+  const {hero,cave,time,step,act}=run
+  const ore=cave.rocks.find(r=>r.kind===1)
+  Object.assign(hero,{x:ore.x,y:ore.y})
+  act('aim',{target:ore.id})
+  step()
+  assert.deepEqual([hero.bond,hero.counter],[40,0])
+  mine(run,1)
+  assert.equal(hero.counter,time()+4500)
+  assert.equal(hero.bond,65)
+  run.farm.mine.pick=3
+  hero.next=0
+  hero.pulse=time()+3000
+  hero.energy=40
+  mine(run,2)
+  assert.equal(hero.pulse,0)
+  assert.equal(hero.bond,90)
+  assert.ok(hero.energy>=65 && hero.energy<66)
+})
+
+test('同队同种伙伴每层只成长一次，个人默契跨层保留',()=>{
+  const run=expedition([0,0,2],[1,1,3])
+  const {cave,hero,farm,act,step}=run
+  farm.mine.pick=3
+  mine(run,0)
+  mine(run,1)
+  assert.deepEqual(farm.pets.trips,[0,0,0])
+  cave.heroes[2].bond=100
+  assert.ok(act('assist',{},2))
+  assert.equal(cave.gate.open,true)
+  assert.deepEqual(farm.pets.trips,[1,0,1])
+  mine(run,2)
+  assert.deepEqual(farm.pets.trips,[1,0,1])
+  assert.equal(hero.bond,100)
+  act('aim',{target:'gate'})
+  for (let i=0;i<30 && cave.level===1;i++) step()
+  assert.equal(cave.level,2)
+  assert.deepEqual(cave.heroes.map(h=>h.bond),[100,40,0])
+  assert.deepEqual(farm.pets.trips,[1,0,1])
+})
