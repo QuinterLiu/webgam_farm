@@ -292,3 +292,15 @@ test('升级矿洞存档保留原进度，跨客户端邀请只扣一次，重�
   await command(c,{action:'pet',id:1,index:1},409)
   restarted.close()
 })
+
+test('刚入矿就能选定目标，首个鸣铃指令不被换层操作吞掉', {timeout:5000},async t=>{
+  const {join}=await start(t)
+  const a=await join()
+  await command(a,toCamp)
+  await nextCave(a)
+  await command(a,{action:'mine',op:'enter',level:1,id:0})
+  const aim=await a.act({action:'mine',op:'aim',id:1,target:'e0'})
+  assert.equal(aim.status,204)
+  const first=await nextCave(a,cave=>cave.heroes[0]?.aim==='e0')
+  assert.equal(first.level,1)
+})

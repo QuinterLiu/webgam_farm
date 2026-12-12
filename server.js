@@ -146,6 +146,7 @@ export function createFarmServer(filename) {
     const { action, x, y, text } = data
     // Movement, evasions and immediately targeting a counter are separate inputs.
     const limit = action==='mine' && data.op==='go' ? 'lastStep'
+      : action==='mine' && data.op==='aim' ? 'lastAim'
       : action==='mine' && data.op==='dash' ? 'lastDash' : 'last'
     if (now - (client[limit] || 0) < 30) return res.writeHead(429).end('动作太快啦')
     client[limit]=now
