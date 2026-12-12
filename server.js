@@ -4,11 +4,18 @@ import { mkdirSync, readFileSync } from 'node:fs'
 import { DatabaseSync } from 'node:sqlite'
 import { newFarm, apply, ranchDefaults } from './farm.js'
 
+import { change } from './public/items.js'
 import { advance, locations, clockAt } from './public/time.js'
 
 const types = { html:'text/html', css:'text/css', js:'text/javascript', png:'image/png' }
 const files = new Map()
-for (const name of ['index.html','app.js','time.js','style.css','rules.js','sprites.png','soil.png','lake.png','ranch.png','summer.png','autumn.png','winter.png']) {
+const assets = [
+  'index.html','app.js','time.js','style.css','rules.js','adventure.js','story.js','items.js',
+  'atlas.js','bag.js','bag.css','goods.png','crafts.png','locals.png',
+  'sprites.png','soil.png','lake.png','ranch.png','summer.png','autumn.png','winter.png',
+  'town.png','woods.png','pier.png','town-night.png','woods-night.png','pier-night.png'
+]
+for (const name of assets) {
   const path = new URL('./public/' + name, import.meta.url)
   const data = readFileSync(path)
   const etag = '"' + createHash('sha256').update(data).digest('hex') + '"'
@@ -37,7 +44,10 @@ export function createFarmServer(filename) {
     if (!/^[a-z0-9]{12}$/.test(id)) return res.writeHead(400).end()
     if (!rooms.has(id)) {
       const row = load.get(id)
-      rooms.set(id, { farm:row ? {...ranchDefaults(), ...JSON.parse(row.state)} : newFarm(), clients:new Set() })
+      const previous = row && JSON.parse(row.state)
+      const farm = row ? {...ranchDefaults(),...previous} : newFarm()
+      if (!previous?.dawn) save.run(id,JSON.stringify(farm))
+      rooms.set(id, {farm, clients:new Set()})
     }
     const room = rooms.get(id)
     res.writeHead(200, {
@@ -142,17 +152,18 @@ export function createFarmServer(filename) {
           farm = structuredClone(room.farm)
           const fish = Math.random() < 0.2 ? 1 : 0
           farm.catches[fish]++
+          change(farm,'fish',1)
           farm.coins += fish ? 24 : 6
           farm.version++
         } else {
-          farm = apply(room.farm, data, now)
+          farm = apply(room.farm, data, now, player.zone)
         }
       } catch (error) {
         return res.writeHead(409).end(error.message)
       }
       save.run(client.id, JSON.stringify(farm))
       room.farm = farm
-      broadcast(room, 'farm', { farm, now, slot:player.slot, action, index:data.index })
+      broadcast(room, 'farm', { farm, now, slot:player.slot, action, index:data.index, npc:data.npc, id:data.id })
     }
     res.writeHead(204).end()
   }
@@ -169,7 +180,13 @@ export function createFarmServer(filename) {
       })
       return
     }
-    if (req.method === 'GET' && url.pathname === '/events') return connect(url.searchParams.get('room'), res)
+    if (req.method === 'GET' && url.pathname === '/events') {
+      try { return connect(url.searchParams.get('room'), res) }
+      catch (error) {
+        console.error(error)
+        return res.writeHead(500).end('暂时无法读取存档')
+      }
+    }
     const file = files.get(url.pathname === '/' ? '/index.html' : url.pathname)
     if (!file || req.method !== 'GET') return res.writeHead(404).end()
     res.setHeader('ETag',file.etag)

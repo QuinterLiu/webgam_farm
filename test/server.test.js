@@ -129,3 +129,17 @@ test('分区移动与多人休息需要全员同意，旧票不能连跳', {time
   assert.equal(snapshot.now - snapshot.farm.dawn,15*25000)
   assert.equal((await b.act(vote)).status,409)
 })
+
+test('两个玩家同时选择不同剧情分支，只有一次结算', {timeout:5000},async t=>{
+  const {join}=await start(t)
+  const clients=await Promise.all([join(),join()])
+  await Promise.all(clients.map(c=>c.act({action:'travel',zone:'town'})))
+  await new Promise(resolve=>setTimeout(resolve,60))
+  const outcomes=await Promise.all(clients.map((c,choice)=>c.act({action:'quest',kind:'main',npc:0,index:0,choice})))
+  assert.deepEqual(outcomes.map(r=>r.status).sort(),[204,409])
+  for (const c of clients) {
+    const {farm}=await c.read('farm')
+    assert.equal(farm.coins,38)
+    assert.deepEqual(farm.main,[outcomes.findIndex(r=>r.status===204)])
+  }
+})

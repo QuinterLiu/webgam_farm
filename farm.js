@@ -1,7 +1,10 @@
 import { crops, order, reward, stage, marketPrice } from './public/rules.js'
 
+import { adventureDefaults, adventureAction } from './public/adventure.js'
+import { change } from './public/items.js'
+
 export function ranchDefaults() {
-  return { dawn: Date.now(), eggsAt:0, nests:0, sprinkler:false, catches:[0,0], bonus:false }
+  return { ...adventureDefaults(), dawn: Date.now(), eggsAt:0, nests:0, sprinkler:false, catches:[0,0], bonus:false }
 }
 
 export function newFarm() {
@@ -14,12 +17,14 @@ export function newFarm() {
 }
 
 // Each successful command produces a new snapshot. Stale clicks never change intent.
-export function apply(farm, command, now) {
+export function apply(farm, command, now, zone='farm') {
   const { action, index, crop } = command
   const next = structuredClone(farm)
   next.version++
   const type = Number.isInteger(crop) && crops[crop]
-  if (action === 'feed') {
+  if (['item','gather','talk','gift','quest'].includes(action)) {
+    adventureAction(next,command,now,zone)
+  } else if (action === 'feed') {
     if (farm.eggsAt || !farm.stock[2]) throw Error('需要一根玉米和空蛋窝')
     next.stock[2]--
     next.eggsAt = now + 30000
@@ -27,6 +32,7 @@ export function apply(farm, command, now) {
     if (!farm.eggsAt || farm.eggsAt > now) throw Error('还没有鸡蛋')
     next.eggsAt = 0
     next.nests++
+    change(next,'egg',1)
     next.coins += 45
   } else if (action === 'upgrade') {
     if (farm.sprinkler || farm.coins < 120) throw Error('需要 120 金币且只能购买一次')
