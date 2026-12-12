@@ -76,11 +76,14 @@
 ## 新图使用前的检查顺序
 
 1. 将 `public` 完整复制到临时目录，把候选图放进副本。保持文件名和画布规格一致。新图集需在副本中补上取样代码，并在对照页加上全部格子。
-2. 在项目根目录依次运行下面三条命令，其中 `/tmp/board` 是上述副本。前两条检查规格和图集边界，最后一条通过 Chromium 本地拦截请求渲染对照页，无需启动游戏。新增或更换的图片单独列在最上面，替换时可并排比较现用图和候选图。另需查看原图细节和实际显示尺寸。
+2. 在项目根目录依次运行下面的命令，其中 `/tmp/board` 是上述副本。各项检查覆盖规格和图集边界，最后一条通过 Chromium 本地拦截请求渲染对照页，无需启动游戏。新增或更换的图片单独列在最上面，替换时可并排比较现用图和候选图。另需查看原图细节和实际显示尺寸。
 
    ```sh
    python3 checks/art.py --root /tmp/board
    python3 checks/atlas.py --root /tmp/board
+   python3 checks/delve.py --root /tmp/board
+   python3 checks/familiars.py --root /tmp/board --preview /tmp/familiars.png
+   python3 checks/techniques.py --root /tmp/board --preview /tmp/techniques.png
    python3 checks/gallery.py /tmp/board.png --root /tmp/board
    ```
 
