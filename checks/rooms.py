@@ -15,6 +15,8 @@ with sync_playwright() as p:
         expect(host.locator('#online')).to_have_text(f'{n} / 4 在线')
     extra.goto(original)
     expect(extra.locator('#online')).to_have_text('房间已满')
+    expect(extra.locator('#journal')).to_be_disabled()
+    expect(extra.locator('#deliver')).to_be_disabled()
     extra.locator('#notice').click()
     expect(extra.locator('#online')).to_have_text('1 / 4 在线')
     assert extra.url != original

@@ -127,6 +127,7 @@ function drawPlots() {
 }
 function render(data) {
   farm = data.farm
+  $('#journal').disabled = false
   offset = data.now-Date.now()
   drawPlots()
   $('#coins').textContent = farm.coins

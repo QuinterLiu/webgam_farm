@@ -46,21 +46,21 @@ export function setupWorld(context) {
     showTimes()
   }
   function showTimes() {
-    const {day,period} = getClock()
+    const {day,period,cycle} = getClock()
     $('#time-detail').textContent = '第 '+day+' 日 · '+periods[period]+'　商铺 06:00 – 21:00'
     $('#skip').replaceChildren()
     for (let i=1;i<=4;i++) {
       const target = (period+i)%4
       const label = (target<=period?'次日':'今天')+periods[target]+' '+pad(starts[target])+':00'
       const residents = npcs.filter(n=>n.places[target]!=='home').map(n=>n.name)
-      const btn = button($('#skip'),label,()=>rest(target))
+      const btn = button($('#skip'),label,()=>rest(target,cycle))
       const small = document.createElement('small')
       small.textContent = residents.join('、')
       btn.append(small)
     }
   }
-  async function rest(target) {
-    if (await act('rest',{target,cycle:getClock().cycle})) almanac.close()
+  async function rest(target,cycle) {
+    if (await act('rest',{target,cycle})) almanac.close()
   }
   function vote(data) {
     lastVote = data
@@ -68,7 +68,7 @@ export function setupWorld(context) {
     box.replaceChildren()
     box.hidden = false
     const voted = data.slots.includes(getSlot())
-    button(box,(voted?'已提议 · ':'同意等到 ')+periods[data.target]+' · '+data.slots.length+' 人',()=>rest(data.target)).disabled=voted
+    button(box,(voted?'已提议 · ':'同意等到 ')+(data.target<=data.cycle%4?'次日':'')+periods[data.target]+' · '+data.slots.length+' 人',()=>rest(data.target,data.cycle)).disabled=voted
     button(box,'关闭',()=>box.hidden=true)
   }
   function visit(place) {

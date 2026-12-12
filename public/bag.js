@@ -37,7 +37,7 @@ function button(text, click) {
   return node
 }
 
-export function setupBag({ getFarm, getClock, act }) {
+export function setupBag({ getFarm, getClock, act, now }) {
   const dialog = document.createElement('dialog')
   dialog.id = 'bag'
   dialog.setAttribute('aria-label','物品与制作')
@@ -202,7 +202,7 @@ export function setupBag({ getFarm, getClock, act }) {
       }
       describe(farm,trading)
     }
-    const left = Math.max(0,Math.ceil((farm.buffUntil-Date.now())/1000))
+    const left = Math.max(0,Math.ceil((farm.buffUntil-now())/1000))
     const state = trading ? '营业中' : '已打烊'
     const message = notice || '全队共用 · 商铺 '+state+' 06:00–21:00'
     const text = message+(left ? '　采集 +1 剩余 '+left+' 秒' : '')
