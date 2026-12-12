@@ -7,7 +7,7 @@ const goods = [
   [52,430,280,248], [431,382,216,316], [782,395,216,293], [1144,390,247,301],
   [46,765,286,260], [392,772,290,250], [770,754,252,264], [1156,733,191,326]
 ]
-const centers = [296,685,1079,1491,293,681,1066,1494]
+const centers = [278,670,1093,1510,266,675,1077,1514]
 
 function sprite(file, width, height, x, y, side) {
   const span = document.createElement('span')
@@ -28,5 +28,5 @@ export function goodsIcon(index) {
 
 export function localIcon(index) {
   // Each row shares one ground line, regardless of hats and hairstyles.
-  return sprite('locals',1774,887,centers[index]-212,index<4 ? 0 : 455,424)
+  return sprite('locals',1774,887,centers[index]-219,index<4 ? 0 : 446,438)
 }
