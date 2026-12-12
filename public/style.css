@@ -149,3 +149,4 @@ dialog::backdrop {background:#28241199}
 #people span {position:relative;left:50%;translate:-50%;margin:0;max-width:25cqw;overflow:hidden;text-overflow:ellipsis}
 #people div.overlap {opacity:.45}
 @media(max-width:600px){#people div {width:12cqw}}
+#season {text-align:center;background:#ffe9b3;border-radius:8px;padding:5px;font-weight:700;color:#774325;font-size:14px}

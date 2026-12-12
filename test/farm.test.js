@@ -17,7 +17,7 @@ for (const [crop, type] of crops.entries()) {
     assert.throws(() => act('harvest', end))
     assert.equal(farm.stock[crop], 1)
     farm = act('sell')
-    assert.equal(farm.coins, 30 - type.cost + type.price)
+    assert.equal(farm.coins, 30 - type.cost + (crop===0 ? 6 : type.price))
     assert.throws(() => act('sell'))
   })
 }
@@ -67,4 +67,19 @@ test('喂食、收蛋和一次性灌溉升级，禁止提前或重复领取', ()
   farm = act('bonus')
   assert.equal(farm.coins,220)
   assert.throws(()=>act('bonus'))
+})
+
+test('四季轮换，现货和订单同步按旺季加价', () => {
+  let farm = newFarm()
+  for (const [round, prices] of [[6,12,22],[4,18,22],[4,12,33],[4,12,22],[6,12,22]].entries()) {
+    farm.stock = [10,10,10]
+    for (const [crop, price] of prices.entries()) {
+      const next = apply(farm,{action:'sell', crop},100)
+      assert.equal(next.coins-farm.coins,price)
+    }
+    const next = apply(farm,{action:'deliver',round},100)
+    const total = prices.reduce((sum, price, i)=>sum+price*(10-next.stock[i]),15)
+    assert.equal(next.coins-farm.coins,total)
+    farm = next
+  }
 })

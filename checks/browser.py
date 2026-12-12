@@ -15,7 +15,7 @@ with sync_playwright() as playwright:
     desktop = client(1280, 800, os.getenv('FARM_URL', 'http://localhost:3000'))
     expect(desktop.locator('#online')).to_have_text('1 / 4 在线')
     desktop.locator('#invite').click()
-    url = desktop.locator('dialog input').input_value()
+    url = desktop.get_by_label('房间链接').input_value()
     desktop.locator('#close').click()
     mobile = client(390, 844, url)
     expect(desktop.locator('#online')).to_have_text('2 / 4 在线')
@@ -23,8 +23,8 @@ with sync_playwright() as playwright:
         field = page.locator('#field').bounding_box()
         assert field['y'] + field['height'] < page.locator('#seeds').bounding_box()['y']
         assert page.evaluate('document.body.scrollWidth <= innerWidth')
-    mobile.locator('form input').fill('一起种田！')
-    mobile.locator('form button').click()
+    mobile.get_by_label('聊天内容').fill('一起种田！')
+    mobile.locator('#social form button').click()
     expect(desktop.locator('#chat')).to_contain_text('一起种田！')
 
     def tile(page, index):
@@ -34,7 +34,8 @@ with sync_playwright() as playwright:
         tile(desktop, index).click()
         expect(tile(mobile,index)).to_have_class('plant')
     mobile.locator('#deliver').click()
-    expect(desktop.locator('#coins')).to_have_text('87')
+    expect(desktop.locator('#coins')).to_have_text('91')
+    expect(mobile.locator('#season')).to_contain_text('夏')
     tile(desktop, 22).click()
     expect(tile(mobile,22)).to_have_class('water')
     tile(mobile,22).click()

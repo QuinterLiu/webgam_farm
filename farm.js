@@ -1,4 +1,4 @@
-import { crops, order, reward, stage } from './public/rules.js'
+import { crops, order, reward, stage, marketPrice } from './public/rules.js'
 
 export function ranchDefaults() {
   return { eggsAt:0, nests:0, sprinkler:false, catches:[0,0], bonus:false }
@@ -51,7 +51,7 @@ export function apply(farm, command, now) {
   } else if (action === 'sell') {
     if (!type || !farm.stock[crop]) throw Error('仓库里没有这种作物')
     next.stock[crop]--
-    next.coins += type.price
+    next.coins += marketPrice(crop, farm.round)
   } else {
     if (!Number.isInteger(index) || index < 0 || index >= farm.plots.length) throw Error('地块无效')
     const plot = next.plots[index]

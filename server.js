@@ -6,7 +6,7 @@ import { newFarm, apply, ranchDefaults } from './farm.js'
 
 const types = { html:'text/html', css:'text/css', js:'text/javascript', png:'image/png' }
 const files = new Map()
-for (const name of ['index.html','app.js','style.css','rules.js','sprites.png','soil.png','lake.png','ranch.png']) {
+for (const name of ['index.html','app.js','style.css','rules.js','sprites.png','soil.png','lake.png','ranch.png','summer.png','autumn.png','winter.png']) {
   const path = new URL('./public/' + name, import.meta.url)
   files.set('/' + name, { type:types[name.split('.').pop()], data:readFileSync(path) })
 }

@@ -1,4 +1,4 @@
-import { crops, order, reward, stage } from './rules.js'
+import { crops, order, reward, stage, seasons, marketPrice } from './rules.js'
 
 const $ = selector => document.querySelector(selector)
 const makeRoom = () => [...crypto.getRandomValues(new Uint8Array(6))].map(n=>n.toString(16).padStart(2,'0')).join('')
@@ -125,6 +125,11 @@ function render(data) {
   $('#coins').textContent = farm.coins
   $('#picked').textContent = '累计收获 '+farm.picked
   $('#round').textContent = '第 '+(farm.round+1)+' 单'
+  const season = seasons[farm.round % seasons.length]
+  const year = Math.floor(farm.round / seasons.length)+1
+  const market = season.crop===null ? '冬藏 · 平价' : crops[season.crop].name+' 售价 +50%'
+  $('#season').textContent = '第 '+year+' 年 · '+season.name+'　'+market
+  $('#scene').style.backgroundImage = 'url('+season.image+'.png)'
   const need = order(farm.round)
   farm.stock.forEach((n,i) => {
     const goal = $('#order').children[i]
@@ -132,6 +137,9 @@ function render(data) {
     goal.classList.toggle('done',n>=need[i])
     const row = $('#stock').children[i]
     row.querySelector('b').textContent = '× '+n
+    const price = marketPrice(i,farm.round)
+    row.querySelector('button').textContent = '卖出 +'+price
+    seeds[i].title = crops[i].name+' · 售价 '+price+' 金'
     row.querySelector('button').disabled = !n
   })
   $('#deliver').disabled = need.some((n,i) => farm.stock[i]<n)
@@ -157,7 +165,7 @@ on('farm',data => {
   const old = farm
   render(data)
   const change = farm.coins-old.coins
-  if (data.action === 'deliver') log('订单完成！大家赚到了 '+change+' 金币')
+  if (data.action === 'deliver') log('订单完成！大家赚到了 '+change+' 金币，进入'+seasons[farm.round%4].name+'季')
   if (data.action === 'reel' && data.slot === slot) {
     fishing = farm.catches[1] > old.catches[1] ? 'gold' : 'blue'
   }
