@@ -253,3 +253,42 @@ test('双人同矿同敌只结算一次，农场伙伴同步掉落，重启保�
   await command(rejoined,toCamp)
   assert.equal((await nextCave(rejoined)).level,0)
 })
+
+test('升级矿洞存档保留原进度，跨客户端邀请只扣一次，重启后仍可出战', {timeout:6000},async t=>{
+  const { DatabaseSync }=await import('node:sqlite')
+  const { newFarm }=await import('../farm.js')
+  const dir=mkdtempSync(tmpdir()+'/farm-pet-')
+  const file=dir+'/test.db'
+  t.after(()=>rmSync(dir,{recursive:true}))
+  const old=newFarm()
+  delete old.pets
+  Object.assign(old.mine,{best:5,shards:11,lamp:2})
+  old.bag.fish=2
+  const db=new DatabaseSync(file)
+  db.exec('CREATE TABLE farms (id TEXT PRIMARY KEY, state TEXT NOT NULL)')
+  db.prepare('INSERT INTO farms VALUES (?,?)').run('abcdefgh1234',JSON.stringify(old))
+  db.close()
+  const {join,close}=await start(t,file)
+  const a=await join(), b=await join()
+  const pets={levels:[1,0,0],trips:[0,0,0]}
+  assert.deepEqual(a.farm,{...old,pets})
+  const invite={action:'pet',id:1,index:0}
+  const results=await Promise.all([a.act(invite),b.act(invite)])
+  assert.deepEqual(results.map(r=>r.status).sort(),[204,409])
+  const after=(await a.read('farm')).farm
+  assert.deepEqual((await b.read('farm')).farm,after)
+  assert.equal(after.bag.fish,1)
+  assert.equal(after.bag.reed,old.bag.reed-1)
+  assert.deepEqual(after.pets.levels,[1,1,0])
+  close()
+
+  const restarted=await start(t,file)
+  const c=await restarted.join()
+  assert.deepEqual(c.farm,after)
+  await command(c,toCamp)
+  const camp=await nextCave(c)
+  await command(c,{action:'mine',op:'enter',level:6,id:camp.id,pet:1})
+  assert.equal((await nextCave(c)).heroes[0].pet,1)
+  await command(c,{action:'pet',id:1,index:1},409)
+  restarted.close()
+})
