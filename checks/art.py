@@ -7,7 +7,8 @@ args = argparse.ArgumentParser()
 args.add_argument('--root',type=Path,default=Path('public'))
 root = args.parse_args().root
 for name in ('lake', 'summer', 'autumn', 'winter', 'town', 'woods', 'pier', 'town-night', 'woods-night', 'pier-night',
-             'lake-night', 'summer-night', 'autumn-night', 'winter-night'):
+             'lake-night', 'summer-night', 'autumn-night', 'winter-night',
+             'mine-moss', 'mine-ice', 'mine-ember'):
     with Image.open(root / (name + '.png')) as im:
         assert im.size == (1254, 1254) and im.mode == 'RGB'
         im.verify()

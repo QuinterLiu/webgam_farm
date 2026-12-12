@@ -34,6 +34,9 @@ figure img{display:block;width:100%;height:auto}
 #items span{width:52px}
 #seasons figure{width:270px}
 #maps figure{width:178px}
+#mines figure{width:32%}
+#delve figure{width:12%;background:#263e35;color:#fff0c7;border-radius:6px}
+#delve span{width:74px}
 #extras figure{width:32%}
 #extras img{max-height:164px;width:auto}
 #changes figure{width:49%}
@@ -46,6 +49,7 @@ small{color:#7e563e;font-size:15px}
 <div id=diff hidden><h2>候选素材　<small>先对照原图，再检查下方的实际取样</small></h2><section id=changes></section></div>
 <h2>四季农场　<small>同一视角下对照昼夜的屋瓦、湖岸与田地留白</small></h2><section id=seasons></section>
 <h2>探索区　<small>广场、林地与码头的昼夜对应关系</small></h2><section id=maps></section>
+<h2>回声矿洞　<small>苔光矿道、霜晶洞和熔心窟，精灵按同一尺寸比较</small></h2><section id=mines></section><section id=delve></section>
 <h2>十二位角色　<small>首版四位农夫与重绘后的八位居民按同一尺寸排列</small></h2><section id=characters></section>
 <h2>采集、手作与料理　<small>深色外轮廓、短高光与大色块</small></h2><section id=items></section>
 <h2>农场基准　<small>保留首版图集供逐件对照</small></h2><section id=extras></section>
@@ -97,6 +101,13 @@ with sync_playwright() as p:
       for(const [id,name] of Object.entries({town:'汀铃镇',woods:'松影林',pier:'归帆埠'})){
         for(const light of ['','-night']) add('maps',await load(id+light),name+(light?' · 夜':' · 昼'))
       }
+      const {delveIcon} = await import('/delve-atlas.js')
+      await load('delve')
+      for(const [id,name] of Object.entries({moss:'苔光矿道',ice:'霜晶洞',ember:'熔心窟'})) {
+        add('mines',await load('mine-'+id),name)
+      }
+      const labels = ['小苔灵','夜翼蝠','石甲虫','守护巨像','灰岩','铜矿','星晶矿','下层入口']
+      labels.forEach((label,i)=>add('delve',delveIcon(i),label))
       const farmers = [[40,17,256,322],[363,25,242,314],[675,19,218,320],[982,19,231,320]]
       farmers.forEach(([x,y,w,h],i)=>{
         const el = document.createElement('span')
