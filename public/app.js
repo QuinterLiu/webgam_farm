@@ -161,7 +161,7 @@ function render(data) {
 setInterval(drawPlots,250)
 
 const world = setupWorld({
-  getFarm:()=>farm, now:()=>Date.now()+offset, getSlot:()=>slot, act, log, notice
+  getFarm:()=>farm, now:()=>Date.now()+offset, getSlot:()=>slot, getPlayers:()=>players, art, act, log, notice
 })
 const stream = new EventSource('/events?room='+room)
 function on(event,fn) {
@@ -192,6 +192,7 @@ on('farm',data => {
   else if (data.action === 'plant' && !farm.sprinkler) notice('再点一次浇水')
 })
 on('vote',world.vote)
+on('cave',world.mine.receive)
 on('players',list => {
   players = list
   $('#online').textContent = list.length+' / 4 在线'
@@ -367,6 +368,7 @@ const steps = {
 let lastMove = 0
 window.addEventListener('keydown',event => {
   if (event.target.matches('input') || $('dialog[open]') || event.ctrlKey || event.metaKey || event.altKey) return
+  if (world.mine.keyboard(event)) return
   const player = players.find(p=>p.slot===slot)
   const step = steps[event.key]
   if (player && (event.key==='e' || event.key==='E')) return world.interact(player)

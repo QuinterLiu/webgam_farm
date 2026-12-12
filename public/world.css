@@ -22,7 +22,7 @@ main {width:min(100%, calc(114svh - 65px + clamp(300px,24vw,360px)), 1600px)}
 #scene[data-period="2"]::before {background:linear-gradient(rgb(26 22 95 / calc(.53 * var(--dusk))),rgb(50 28 100 / calc(.4 * var(--dusk)))),linear-gradient(rgb(253 131 68 / calc(.5 * var(--glow))),rgb(206 66 20 / calc(.23 * var(--glow))))}
 [data-period="3"] #field {filter:brightness(.83)}
 [data-zone="farm"] :is(#quest-card,#roster,#explore),
-main:not([data-zone="farm"]) :is(#field,#seeds,#hen,.spot,h1 i,aside .card:not(#quest-card):not(#roster)) {display:none}
+main:not([data-zone="farm"]) :is(#field,#seeds,#hen,.spot,h1 i,aside>.card:not(#quest-card):not(#roster)) {display:none}
 main:not([data-zone="farm"]) #scene {background-position:50% 6%}
 main:not([data-zone="farm"]) h1 {font-size:clamp(17px,2.7cqw,29px);padding:.25em .65em .3em}
 main:not([data-zone="farm"]) #notice {bottom:10%;top:auto;max-width:97%;white-space:normal;text-align:center;width:max-content}

@@ -7,6 +7,7 @@ import { count, items } from './items.js'
 import { materials, gatherKey, hearts, ending } from './adventure.js'
 import { seasons } from './rules.js'
 import { setupJournal } from './journal.js'
+import { setupMine } from './mine.js'
 
 const $ = selector => document.querySelector(selector)
 const pad = n => String(n).padStart(2,'0')
@@ -26,6 +27,7 @@ export function setupWorld(context) {
   const getClock = ()=>clockAt(getFarm(),now())
   const bag = setupBag({...context,getClock})
   const book = setupJournal({...context,getClock,bag,visit,wait})
+  const mine = setupMine(context)
   let zone = 'farm', lastCycle, lastVote, targets = [], frame = '', walk
   const almanac = $('#almanac')
   const scene = $('#scene')
@@ -82,7 +84,7 @@ export function setupWorld(context) {
     book.leave()
     frame = ''
     tick()
-    notice(zone==='farm' ? '回到自己的农场' : '点居民交谈，点发光的物品采集')
+    notice(zone==='mine' ? '' : zone==='farm' ? '回到自己的农场' : '点居民交谈，点发光的物品采集')
   }
   function position(element,x,y,fn) {
     element.style.left = x+'%'
@@ -105,6 +107,14 @@ export function setupWorld(context) {
     $('h1 span').textContent = zone==='farm' ? '湖畔小筑' : locations[zone]
     scene.setAttribute('aria-label',locations[zone])
     for (const b of spotButtons) b.setAttribute('aria-pressed',b.dataset.zone===zone)
+    if (zone==='mine') {
+      scene.dataset.period='underground'
+      explore.replaceChildren()
+      targets=[]
+      mine.enter()
+      return
+    }
+    mine.leave()
     const image = (zone==='farm' ? seasons[f.round%4].image : zone)+(period===3?'-night':'')
     scene.style.backgroundImage = 'url('+image+'.png)'
     scene.dataset.period = period
@@ -181,7 +191,7 @@ export function setupWorld(context) {
       lastCycle = cycle
       if (almanac.open) showTimes()
     }
-    const next = [zone,period,f.round].join('/')
+    const next = zone==='mine' ? zone : [zone,period,f.round].join('/')
     if (frame!==next) {
       frame = next
       buildMap()
@@ -196,6 +206,7 @@ export function setupWorld(context) {
     }
     bag.refresh()
     book.refresh(zone)
+    mine.refresh()
   }
   function update(data) {
     tick()
@@ -206,5 +217,5 @@ export function setupWorld(context) {
     if (data.slot===getSlot() && data.action==='gather') notice('采集到'+items[data.id].name+' · 背包共 '+count(f,data.id))
   }
   setInterval(tick,300)
-  return { enter, update, interact, vote }
+  return { enter, update, interact, vote, mine }
 }

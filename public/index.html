@@ -8,6 +8,8 @@
 <link rel="stylesheet" href="world.css">
 <link rel="stylesheet" href="chimes.css">
 <link rel="stylesheet" href="bag.css">
+<link rel="stylesheet" href="foundry.css">
+<link rel="stylesheet" href="mine.css">
 <script type="module" src="app.js"></script>
 </head>
 <body>
@@ -18,6 +20,7 @@
       <button data-zone="town">汀铃镇</button>
       <button data-zone="woods">松影林</button>
       <button data-zone="pier">归帆埠</button>
+      <button data-zone="mine">矿洞</button>
     </div>
     <button id="clock" title="查看日程、等候与休息">清晨 06:00</button>
     <div id="tools">
@@ -37,6 +40,26 @@
     <button class="spot" id="shop"><i class="ranch r6"></i><span>喷灌</span></button>
     <button class="spot" id="chest"><i class="ranch r7"></i><span>成就</span></button>
     <div id="explore"></div>
+    <div id="mine">
+      <div id="mine-camp" hidden>
+        <h2 id="mine-headline"></h2>
+        <p id="mine-tip"></p>
+        <div id="mine-routes"></div>
+        <button id="mine-start"></button>
+        <div class="mine-links">
+          <button data-foundry="gear">装备升级</button>
+          <button data-foundry="errands">镇民委托</button>
+          <button data-foundry="guide">矿洞指南</button>
+        </div>
+      </div>
+      <div id="arena" aria-label="矿洞战场"></div>
+      <button id="mine-goal" disabled></button>
+      <button id="mine-retreat">回营</button>
+      <div id="mine-dock">
+        <div id="mine-vitals"><b id="mine-hp" aria-label="生命"></b><b id="mine-sp" aria-label="精力"></b></div>
+        <div id="mine-actions"></div>
+      </div>
+    </div>
     <div id="field"></div>
     <div id="people"></div>
     <i id="hen" data-art="15"></i>
@@ -61,6 +84,16 @@
     </section>
     <section id="quest-card" class="card"></section>
     <section id="roster" class="card"></section>
+    <div id="mine-side">
+      <section class="card">
+        <h2>矿工手札 <small id="mine-best"></small></h2>
+        <p id="mine-stats"></p><b id="mine-levels"></b>
+      </section>
+      <section class="card">
+        <h2 id="mine-party"></h2><div id="mine-crew"></div>
+        <small id="mine-hint"></small>
+      </section>
+    </div>
     <section id="social">
       <h2>伙伴闲聊 <small id="zones"></small></h2>
       <div id="chat" role="log"><p>选种后点空地播种，再点一次浇水。成熟后点击收获。</p></div>

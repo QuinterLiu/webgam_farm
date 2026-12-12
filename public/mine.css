@@ -1,0 +1,145 @@
+/* The cavern fills the same field and keeps the farm's wood and parchment UI. */
+main:not([data-zone="mine"]) :is(#mine,#mine-side),
+main[data-zone="mine"] :is(#quest-card,#roster,#people,#season),
+#mine:not([data-mode="fight"]) > :not(#mine-camp),
+main:has(#mine[data-mode="fight"]):is([data-zone="mine"]) #invite {display:none}
+#mine {position:absolute;inset:0;font-size:clamp(12px,2cqw,19px);cursor:default}
+main[data-zone="mine"] #scene {background-color:#102f31}
+main[data-zone="mine"] #scene h1 {font-size:clamp(13px,2.25cqw,22px);white-space:nowrap}
+#mine-side {display:grid;gap:12px;grid-column:1/-1;font-size:14px}
+main[data-zone="mine"] #mine-side .card {display:block}
+#mine-side p {margin:9px 0}
+#mine-stats {background:#704126;border-radius:7px;color:#ffebaa;padding:7px;text-align:center;font-weight:bold}
+#mine-levels {display:block;text-align:center;font-size:13px}
+#mine-crew {margin-top:10px}
+.miner-line {display:flex;align-items:center;gap:6px;margin:5px 0}
+.miner-line i {width:32px}
+.miner-line b {text-overflow:ellipsis;overflow:hidden;white-space:nowrap;max-width:42%}
+.miner-line strong {margin-left:auto;color:#42732a}
+.miner-line strong.low {color:#b13121}
+#mine-hint {line-height:1.65;font-size:13px;color:#855330;border-top:1px dashed #d9a76c;padding-top:7px}
+#mine-camp {
+  position:absolute;top:59%;left:50%;translate:-50% -50%;width:72%;max-width:590px;
+  background:linear-gradient(#fff1c5,#f5d086);border:3px solid #512813;border-radius:16px;
+  box-shadow:inset 0 0 0 3px #c58141,inset 0 0 0 5px #ffe4a3,0 5px #44220f,0 10px 20px #10241a66;
+  padding:1.15em;text-align:center
+}
+#mine-headline {justify-content:center;color:#673014;font-size:1.45em}
+#mine-tip {font-size:.92em;margin:.3em 0 .8em}
+#mine-routes,.mine-links {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5em}
+#mine-routes .route {padding:.2em .2em .45em;font-size:1em;color:#5c311a;background:#ffdf9c;overflow:hidden}
+#mine-routes .route[aria-pressed=true],#mine-start {
+  opacity:1;background:#487742;color:#fff2c6;border-color:#354121;filter:none;
+  box-shadow:inset 0 2px #abc577,inset 0 -3px #31532e,0 2px #51301d
+}
+.mini-cave {display:block;width:100%;aspect-ratio:2.5;background-size:cover;background-position:50% 0;border-radius:6px;margin-bottom:.2em}
+#mine-start {display:block;margin:.72em auto;width:100%;font-size:1.15em;padding:.5em}
+.mine-links button {padding:.44em .1em;font-size:.96em;white-space:nowrap}
+#arena {position:absolute;inset:0;cursor:crosshair;isolation:isolate;overflow:hidden;user-select:none}
+#mine-goal,#mine-retreat {z-index:3;position:absolute;top:3%;font-size:clamp(11px,1.9cqw,18px);white-space:nowrap;padding:.45em .62em}
+#mine-goal {right:14%;color:#492410;background:#a2dd8a}
+#mine-goal:disabled {background:#2e1b17e6;color:#ffe4a6;opacity:1;filter:none;border-color:#c58940;box-shadow:none}
+#mine-retreat {right:2.5%}
+#mine-dock {
+  position:absolute;bottom:1.7%;left:50%;translate:-50% 0;display:flex;align-items:center;width:92%;
+  background:#422719f5;border:2px solid #31190b;box-shadow:inset 0 0 0 2px #b77439,0 3px #291309;
+  padding:.5em .65em;gap:.65em;border-radius:14px
+}
+#mine-vitals {width:21%;display:grid;gap:4px}
+#mine-vitals b {
+  font-size:clamp(10px,1.65cqw,16px);text-align:center;white-space:nowrap;line-height:1.45;border-radius:6px;
+  background:linear-gradient(to right,var(--color) var(--fill),#291d1b var(--fill));
+  border:1px solid #200f09;box-shadow:inset 0 2px #ffffff44;color:#fffce4;text-shadow:0 1px 2px #27100d
+}
+#mine-hp {--color:#cc4937}
+#mine-sp {--color:#137e88}
+#mine-actions {flex:1;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.3em}
+.skill {position:relative;display:flex;justify-content:center;align-items:center;gap:.24em;font-size:1em;padding:.35em .12em;line-height:1.26;background:#ffe6a8}
+.skill>span,.skill>i {width:2.1em}
+.skill.locked {background:#ffbd4b;outline:2px solid #fff686}
+.skill small {font-weight:600;color:#885225;font-size:.7em}
+.skill[data-wait]:not([data-wait=""])::after {
+  position:absolute;inset:0;background:#201912bb;color:#fff7c3;content:attr(data-wait);display:grid;place-items:center;border-radius:8px
+}
+@media(max-width:680px){
+  #mine-camp {width:87%;top:60%;padding:1em}
+  #mine-goal {right:17%;padding:.42em .44em}
+  #mine-dock {padding:5px;width:98%;bottom:1%;gap:4px;border-radius:10px}
+  #mine-vitals {gap:2px;width:20%}
+  .skill {display:grid;justify-items:center;gap:1px;font-size:clamp(10px,2.8cqw,14px);border-width:1px;border-radius:6px;padding:2px 0 3px}
+  .skill small {display:none}
+  .skill>span,.skill>i {width:1.95em}
+  #mine-actions {gap:3px}
+}
+@media(max-width:360px){
+  #mine-camp {width:91%;padding:.8em}
+  #mine-tip {font-size:10px}
+  #mine-headline {font-size:15px}
+  #mine-start {padding:.33em;margin:.52em auto}
+  #mine-dock {bottom:.6%;padding:4px 5px 5px}
+  .skill>span,.skill>i {width:1.75em}
+  #mine-routes small {font-size:9px}
+}
+/* Feet are the simulation anchor. The selection ring and the hit signal
+   are independent so a moving target remains visibly selected. */
+#arena .piece {
+  position:absolute;translate:-50% -89%;padding:0;background:none;border:0;box-shadow:none;
+  display:grid;justify-items:center;width:10.5%;aspect-ratio:1;opacity:1;filter:none;
+  transition:left .105s linear,top .105s linear;touch-action:manipulation
+}
+#arena .piece:disabled {pointer-events:none}
+#arena .piece.rock {width:9.5%}
+#arena .piece.boss {width:16%}
+#arena .piece::before {
+  content:'';position:absolute;inset:78% 6% -1%;border-radius:50%;
+  background:#0e0c1873;box-shadow:0 0 5px #06081571;z-index:-1
+}
+#arena .figure {display:block;width:100%;filter:drop-shadow(0 2px 1px #18121dcf);pointer-events:none}
+#arena .hero .figure {filter:drop-shadow(0 0 2px #fff3a6)}
+#arena .self::before {background:#a0ff8e5c;border:2px solid #b8fb72}
+#arena .piece.selected::before,#arena .piece:enabled:hover::before {
+  inset:66% -9% -6%;background:#ffc1566b;border:2px solid #fff69b;box-shadow:0 0 9px #ffd340
+}
+#arena .piece:enabled:hover .figure {scale:1.06}
+#arena .nametag {
+  display:none;position:absolute;bottom:110%;background:#291921ed;padding:1px 5px;color:#ffedc5;
+  white-space:nowrap;border-radius:6px;font-size:clamp(10px,1.4cqw,15px);max-width:16cqw;text-overflow:ellipsis;overflow:hidden
+}
+#arena :is(.hero,.selected,.boss,.piece:enabled:hover) .nametag {display:block}
+#arena .self .nametag {background:#1b5138;color:#f2ffd2}
+#arena .down .nametag,#arena .casting .nametag {background:#a5231e;color:#fff5e9}
+#arena .down .figure {filter:grayscale(.85);opacity:.8;rotate:65deg}
+#arena .immune:not(.down) .figure {filter:drop-shadow(0 0 4px #99eaff) drop-shadow(0 1px 0 #fff)}
+#arena .enemy[data-kind="1"] .figure {animation:soar 1s ease-in-out infinite alternate}
+#arena .enemy.casting .figure {filter:drop-shadow(0 0 4px #ff4837) brightness(1.2)}
+#arena .meter {position:absolute;bottom:100%;width:77%;background:#201615;box-shadow:0 0 0 1px #201615;border-radius:2px;height:clamp(3px,.64cqw,7px);overflow:hidden}
+#arena .boss .meter {width:108%}
+.meter>div {height:100%;background:#ff6751;box-shadow:inset 0 1px #ffffff5c}
+.hero .meter>div {background:#8edf54}
+.rock .meter>div {background:#ffcb64}
+#arena .stairs {width:12%;z-index:90}
+.stairs span {width:100%;filter:drop-shadow(0 0 5px #fff39a)}
+.stairs b {position:absolute;top:91%;background:#fff5bc;color:#643e20;border-radius:6px;padding:2px .4em;white-space:nowrap;font-size:.88em}
+#arena :is(.warning,.mine-fx,.footprint) {position:absolute;translate:-50% -50%;border-radius:50%;pointer-events:none}
+.warning {border:2px dashed #ffc3a2;background:#c905228c;box-shadow:0 0 0 2px #ce132a,0 0 11px #ff4225}
+.warning span {position:absolute;inset:0;background:#ff573c99;border:2px solid #fff3bb;border-radius:50%;transition:transform .1s linear}
+.footprint {border:2px solid #fff5b9;width:4%;aspect-ratio:1;background:#c7ee805c}
+.mine-fx {z-index:210;animation:ripple .46s ease-out forwards}
+.mine-fx.ring {border:2px solid #ffea85;box-shadow:0 0 12px #ffdd56,inset 0 0 14px #ffeb90}
+.mine-fx.pulse {border:4px solid #fff;box-shadow:0 0 19px #73efff,inset 0 0 40px #61f7fd;background:#97ceff40}
+.mine-fx.blast {border:3px solid #ffb456;background:#f45c30a1}
+.mine-fx:is(.dash,.chip,.swing) {width:12%;height:8%;background:#fbedc055;border:2px dotted #fff9c4}
+#arena .mine-fx:is(.hurt,.hit,.heal,.loot,.help) {
+  font-weight:bold;color:#ffe277;font-size:1em;white-space:nowrap;text-shadow:1px 1px 2px #281c26;
+  animation:drift 1s both;line-height:1.6
+}
+#arena .mine-fx:is(.loot,.heal,.help) {background:#2a1716ed;padding:2px .6em;border-radius:8px;font-size:.92em}
+#arena .mine-fx.heal {color:#a6ff88}
+#arena .mine-fx:is(.hurt,.help) {color:#fff1de;background:#b42d1f;border-radius:7px;padding:0 .25em}
+@keyframes soar {to{transform:translateY(-8%)}}
+@keyframes ripple {from{scale:.15}to{scale:1;opacity:0}}
+@keyframes drift {0%{transform:translateY(0)}65%{opacity:1}100%{transform:translateY(-2.5em);opacity:0}}
+@media(prefers-reduced-motion:reduce) {
+  #arena .piece,.warning span {transition:none}
+  #arena .enemy[data-kind="1"] .figure,.mine-fx,#arena .mine-fx {animation:none!important}
+}

@@ -17,6 +17,7 @@ const files = new Map()
 const approved = new Map(readFileSync(new URL('./checks/approved.sha256',import.meta.url),'utf8')
   .trim().split(/\r?\n/).map(line=>line.split('  ').reverse()))
 const assets = [
+  'mine.js','mine.css',
   'foundry.js','foundry-ui.js','foundry.css','mine-rules.js','delve-atlas.js',
   'festivals.js','mail.js','world.css','world.js','journal.js','chimes.js','chimes.css',
   'index.html','app.js','time.js','style.css','rules.js','adventure.js','story.js','items.js',
