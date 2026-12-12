@@ -71,7 +71,7 @@ with sync_playwright() as p:
     page.wait_for_function("""() => document.querySelector('#arena .warning.perfect path')
         && document.querySelector('[data-skill=dash].primed:enabled')
         && document.querySelector('#mine-cue[data-state=gold]')?.textContent.includes('现在闪避')""")
-    # Hold long enough to clear the server's 30 ms action throttle.
+    # Allow a short press before aiming the newly empowered bell.
     page.keyboard.press('Shift', delay=60)
     expect(page.locator('#arena .mine-fx.perfect')).to_have_text('完美闪避')
     expect(page.locator('[data-skill=dash]')).to_be_disabled()

@@ -291,6 +291,8 @@ function assist(cave,farm,hero,now) {
   if (!power.heal && !before) throw Error('本层已无矿灵')
   const cap=maxLife(farm.mine)
   if (power.heal && !elite && !team.some(h=>h.hp<cap || h.shield<power.shield)) throw Error('队伍状态良好')
+  // Capture the targets before a final blow removes a spirit from the floor.
+  const targets=(power.heal?team:cave.enemies).map(({x,y})=>({x,y}))
   if (elite) shatter(cave,farm,elite)
   if (power.heal) {
     for (const h of team) {
@@ -316,7 +318,7 @@ function assist(cave,farm,hero,now) {
   }
   hero.bond=0
   emit(cave,hero,'assist',companions[hero.pet].skill)
-  cave.events.at(-1).pet=hero.pet
+  Object.assign(cave.events.at(-1),{pet:hero.pet,targets,slot:hero.slot})
   checkGate(cave,farm)
   return !!elite || cave.enemies.length<before
 }

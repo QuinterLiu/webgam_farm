@@ -3,7 +3,7 @@ import { companions, petGoal, petPower } from './companions.js'
 import { familiarIcon } from './familiar-atlas.js'
 import { techniqueIcon } from './technique-atlas.js'
 import { patterns, perfectWindow, threat } from './hazards.js'
-import { tell, impact } from './mine-signals.js'
+import { tell, impact, linkPet } from './mine-signals.js'
 import { setupMineSound } from './mine-sound.js'
 import { setupFoundry } from './foundry-ui.js'
 import { errands } from './foundry.js'
@@ -216,10 +216,14 @@ export function setupMine(context) {
         node.append(art(h.slot))
         const pet=familiarIcon(portrait(f,h.pet))
         pet.title=companions[h.pet].name+' · 默契 '+h.bond+' / 100'
-        node.append(pet)
+        const mate=make(node,'div','crew-pet')
+        mate.classList.toggle('charged',h.bond===100)
+        mate.style.setProperty('--bond',h.bond+'%')
+        mate.append(pet)
         make(node,'b','',name(h.slot))
         const action=h.hp?({e:'鸣铃',r:'采矿',h:'救援',g:'下层'})[h.aim?.[0]] || '探索':'待救援'
         make(node,'small','',action)
+        if (h===hero) make(node,'small','bond-count','默契 '+h.bond)
         make(node,'strong',h.hp?'':'low',h.hp+'/'+maxLife(m)+(h.shield?' +'+h.shield:''))
       }
     } else {
@@ -295,7 +299,7 @@ export function setupMine(context) {
       pet.classList.toggle('charged',o.bond===100)
     }
     const tag=el.querySelector('small')
-    write(tag,frozen?'冰冻 '+Math.ceil((o.frozen-now)/1000)+'s':down?(o.aid?'救援中':'救助'):boss && o.hp<=o.max/2?'巨像激怒':label)
+    write(tag,frozen?'冰冻 '+((o.frozen-now)/1000).toFixed(1)+'s':down?(o.aid?'救援中':'救助'):boss && o.hp<=o.max/2?'巨像激怒':label)
     const bar=el.lastChild
     bar.hidden=!friend && !enemy && o.hp===o.max || down && !o.aid
     bar.firstChild.style.width=(down?o.aid:o.hp/(friend?maxLife(getFarm().mine):o.max))*100+'%'
@@ -305,7 +309,8 @@ export function setupMine(context) {
     }
   }
   let windowCast
-  function showEffect(event) {
+  let rally
+  function showEffect(event,now) {
     const {type,text,size}=event
     sounds.play(type)
     if (type==='counter' || type==='blast') {
@@ -314,13 +319,20 @@ export function setupMine(context) {
       setTimeout(()=>flash.remove(),380)
       return
     }
+    if (type==='assist') {
+      const pet=companions[event.pet]
+      rally={until:now+1400,text:pet.name+' · '+pet.skill+' · '+pet.description}
+      log(name(event.slot)+'的'+pet.name+'使出了'+pet.skill)
+      for (const target of event.targets) {
+        const trail=make(arena,'div','pet-trail')
+        linkPet(trail,event,target)
+        setTimeout(()=>trail.remove(),580)
+      }
+      return
+    }
     const e=make(arena,'div','mine-fx '+type,text)
     if (type==='heal') e.prepend(techniqueIcon(7))
     if (type==='shatter') e.prepend(techniqueIcon(6))
-    if (type==='assist') {
-      e.prepend(familiarIcon(portrait(getFarm(),event.pet)))
-      e.dataset.pet=event.pet
-    }
     if (size) {
       e.style.width=e.style.height=(2*size)+'%'
     }
@@ -329,9 +341,10 @@ export function setupMine(context) {
       // under its feet clear, even when the last hit also grants loot.
       const number=type==='hit' || type==='hurt'
       const side=event.x>74?-1:1
-      const x=event.x+(number?side*8:type==='assist'?-9:0)
-      const y=event.y-(number?5:type==='assist' || type==='shatter'?2:12)
-      position(e,{x:Math.max(number?5:15,Math.min(number?95:85,x)),y:Math.max(22,y)})
+      const x=event.x+(number?side*8:0)
+      const y=event.y-(number?5:type==='shatter'?2:12)
+      const margin=number?6:(e.offsetWidth+8)*50/arena.clientWidth
+      position(e,{x:Math.max(margin,Math.min(100-margin,x)),y:Math.max(22,y)})
     } else position(e,event)
     setTimeout(()=>e.remove(),text?1050:470)
     if (type==='loot' || type==='heal' || type==='shatter') log(text)
@@ -392,6 +405,7 @@ export function setupMine(context) {
     assist.title=pet.name+' · '+pet.description+' · 默契 '+hero.bond+'/100'
     assist.setAttribute('aria-label',assist.title)
     gauge.style.setProperty('--bond',hero.bond+'%')
+    for (const event of cave.events) showEffect(event,now)
     const ore=cave.rocks.find(r=>r.id===hero.aim)
     const cue=$('#mine-cue')
     cue.dataset.state=windowCast?'gold':danger?'danger':gold?'gold':''
@@ -402,7 +416,8 @@ export function setupMine(context) {
       cue.style.setProperty('--target',canDash?(100-perfectWindow*100/danger.wait)+'%':'100%')
     }
     write(cue,!hero.hp?'等待队友靠近救援':windowCast?pattern[0]+' · 现在闪避可反击！':
-      danger?pattern[0]+' · '+pattern[1]:gold && armored?'按金铃破甲 · 星晶 +1':gold?'金铃 · 远程双倍 '+Math.ceil((hero.counter-now)/1000)+'s':
+      danger?pattern[0]+' · '+pattern[1]:rally?.until>now?rally.text:
+      gold && armored?'按金铃破甲 · 星晶 +1':gold?'金铃 · 远程双倍 '+Math.ceil((hero.counter-now)/1000)+'s':
       gate.open?'阶梯已开 · '+pet.name+'已开梯 '+f.pets.trips[hero.pet]+' 次':ore?minerals[ore.kind]+' · '+veinEffects[ore.kind]:
       armored?(readyPet?'用'+pet.skill+'破甲 · 星晶 +1':'晶甲 · 采铜或闪避蓄金铃'):
       readyPet?pet.skill+'就绪 · '+pet.description:!cave.enemies.length?'点矿石开采，解锁阶梯':
@@ -422,7 +437,6 @@ export function setupMine(context) {
       skills.food.firstChild.replaceWith(itemIcon(meal || 'bread'))
     }
     skills.food.title=meal?'食用共享'+items[meal].name+' · 生命 +'+food[meal]:'没有料理，可用药草泡茶'
-    for (const event of cave.events) showEffect(event)
   }
 
   function receive(data) {
@@ -432,6 +446,7 @@ export function setupMine(context) {
     const key=cave.id+'/'+!!hero
     if (screen!==key) {
       screen=key
+      rally=null
       keys.clear()
       pieces.clear()
       arena.replaceChildren()

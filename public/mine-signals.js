@@ -38,3 +38,13 @@ export function impact(node,event) {
   if (event.shape) tell(node,event.shape,event.shape.at,false)
   else draw(node,`M ${event.x} ${event.y} L ${event.to.x} ${event.to.y}`)
 }
+
+// A short curved trail to each actual target. An empty centre leaves the
+// health bar and the foot position readable while the effect plays.
+export function linkPet(node,event,to) {
+  node.dataset.pet=event.pet
+  const x=event.x-5, y=event.y-2
+  const bend=(x+to.x)/2
+  const height=Math.min(y,to.y)-Math.min(14,6+Math.abs(to.x-x)*.3)
+  draw(node,`M ${x} ${y} Q ${bend} ${height} ${to.x} ${to.y-2}`).setAttribute('pathLength','100')
+}
