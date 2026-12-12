@@ -217,3 +217,90 @@ test('从新存档组队下完十五层，普通层、首领和终点均只结�
   assert.equal(cave.level,11)
   assert.equal(farm.mine.clears,1)
 })
+
+test('同层退出重进不能刷新生命、精力、技能冷却和倒地状态',t=>{
+  const {cave,act,tick} = expedition(t)
+  act('enter',{level:1})
+  act('enter',{},1)
+  act('dash',{x:1,y:0})
+  act('aim',{target:'r0'})
+  cave.heroes[0].hp=11
+  const {x,y,hp,dodge,immune,energy} = cave.heroes[0]
+  act('leave')
+  tick()
+  act('enter')
+  const returned=cave.heroes.find(h=>h.slot===0)
+  assert.equal(returned.hp,hp)
+  assert.equal(returned.energy,energy)
+  assert.equal(returned.dodge,dodge)
+  assert.equal(returned.immune,immune)
+  assert.equal(returned.x,x)
+  assert.equal(returned.y,y)
+  assert.equal(returned.aim,null)
+  assert.throws(()=>act('dash'))
+  returned.hp=0
+  withdraw(cave,0)
+  act('enter')
+  assert.throws(()=>act('go',{x:50,y:40}))
+  withdraw(cave,1)
+  assert.equal(cave.level,0)
+  assert.equal(cave.summary.result,'down')
+})
+
+test('单人用基础装备完成苔光矿道，击破守卫并采矿才可从第六层重新出发',t=>{
+  const {cave,farm,act,until} = expedition(t)
+  act('enter',{level:1})
+  for (let n=1;n<=5;n++) {
+    const [hero]=cave.heroes
+    assert.equal(cave.level,n)
+    until(()=>{
+      const enemy=closest(hero,cave.enemies)
+      if (!enemy) return true
+      if (!hero.aim) act('aim',{target:enemy.id})
+      return false
+    })
+    assert.equal(farm.mine.best,n-1)
+    if (n===5) {
+      assert.equal(farm.mine.cores,1)
+      assert.equal(count(farm,'pearl'),1)
+    }
+    until(()=>{
+      if (cave.gate.open) return true
+      if (!hero.aim) act('aim',{target:closest(hero,cave.rocks).id})
+      return false
+    })
+    assert.equal(farm.mine.best,n)
+    if (n<5) {
+      act('aim',{target:'gate'})
+      until(()=>cave.level!==n)
+    }
+  }
+  act('leave')
+  assert.throws(()=>act('enter',{level:11}))
+  act('enter',{level:6})
+  assert.equal(cave.level,6)
+  assert.equal(cave.found.shards,0)
+  assert.ok(farm.mine.shards>=5)
+})
+
+test('升级会提高实际生命、铃音伤害和采矿效率，技能不能透支精力',t=>{
+  const {farm,cave,act,until} = expedition(t)
+  Object.assign(farm.mine,{lamp:2,bell:1,pick:1})
+  act('enter',{level:1})
+  const [hero]=cave.heroes
+  assert.equal(hero.hp,56)
+  const enemy=cave.enemies[0]
+  act('aim',{target:enemy.id})
+  until(()=>enemy.hp<enemy.max)
+  assert.equal(enemy.max-enemy.hp,7)
+  const rock=cave.rocks.find(r=>r.kind===1)
+  act('aim',{target:rock.id})
+  until(()=>rock.hp<rock.max)
+  assert.equal(rock.max-rock.hp,2)
+  hero.energy=dodgeCost-1
+  assert.throws(()=>act('dash'))
+  assert.throws(()=>act('pulse'))
+  until(()=>hero.energy>=pulseCost)
+  act('pulse')
+  assert.ok(hero.energy>=0)
+})
