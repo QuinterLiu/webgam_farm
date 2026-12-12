@@ -1,7 +1,7 @@
 import { crops, order, reward, stage, marketPrice } from './public/rules.js'
 
 export function ranchDefaults() {
-  return { eggsAt:0, nests:0, sprinkler:false, catches:[0,0], bonus:false }
+  return { dawn: Date.now(), eggsAt:0, nests:0, sprinkler:false, catches:[0,0], bonus:false }
 }
 
 export function newFarm() {

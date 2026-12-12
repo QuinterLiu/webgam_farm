@@ -112,3 +112,20 @@ test('浏览器重用未变更的场景图，存档不可由网页下载', async
   }
   assert.equal((await fetch(base+'/data/farms.sqlite')).status,404)
 })
+
+test('分区移动与多人休息需要全员同意，旧票不能连跳', {timeout:5000}, async t => {
+  const {join} = await start(t)
+  const a = await join()
+  const b = await join()
+  await b.read('players')
+  assert.equal((await a.act({action:'travel',zone:'town'})).status,204)
+  assert.deepEqual((await b.read('players')).map(p=>p.zone),['town','farm'])
+  const vote = {action:'rest',target:3,cycle:0}
+  await b.act(vote)
+  assert.deepEqual((await b.read('vote')).slots,[1])
+  await new Promise(resolve=>setTimeout(resolve,50))
+  await a.act(vote)
+  const snapshot = await b.read('farm')
+  assert.equal(snapshot.now - snapshot.farm.dawn,15*25000)
+  assert.equal((await b.act(vote)).status,409)
+})

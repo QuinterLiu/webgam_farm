@@ -4,9 +4,11 @@ import { mkdirSync, readFileSync } from 'node:fs'
 import { DatabaseSync } from 'node:sqlite'
 import { newFarm, apply, ranchDefaults } from './farm.js'
 
+import { advance, locations, clockAt } from './public/time.js'
+
 const types = { html:'text/html', css:'text/css', js:'text/javascript', png:'image/png' }
 const files = new Map()
-for (const name of ['index.html','app.js','style.css','rules.js','sprites.png','soil.png','lake.png','ranch.png','summer.png','autumn.png','winter.png']) {
+for (const name of ['index.html','app.js','time.js','style.css','rules.js','sprites.png','soil.png','lake.png','ranch.png','summer.png','autumn.png','winter.png']) {
   const path = new URL('./public/' + name, import.meta.url)
   const data = readFileSync(path)
   const etag = '"' + createHash('sha256').update(data).digest('hex') + '"'
@@ -49,7 +51,7 @@ export function createFarmServer(filename) {
       return res.end()
     }
     const token = randomUUID()
-    const player = { slot, name:['小麦','青禾','阿蓝','桃子'][slot], x:29+slot*14, y:40 }
+    const player = { slot, zone:'farm', name:['小麦','青禾','阿蓝','桃子'][slot], x:29+slot*14, y:40 }
     while ([...room.clients].some(c => c.player.name === player.name)) player.name += '2'
     const client = { id, player, room, res, last:0 }
     sessions.set(token, client)
@@ -86,7 +88,13 @@ export function createFarmServer(filename) {
       return res.writeHead(400).end('请求无效')
     }
     const { action, x, y, text } = data
-    if (action === 'rename') {
+    if (action === 'travel') {
+      if (typeof data.zone !== 'string' || !Object.hasOwn(locations,data.zone)) return res.writeHead(400).end('地点无效')
+      player.zone = data.zone
+      player.x = player.zone === 'farm' ? 29+player.slot*14 : 32+player.slot*12
+      player.y = player.zone === 'farm' ? 40 : 83
+      syncPlayers(room)
+    } else if (action === 'rename') {
       const name = typeof text === 'string' ? text.trim() : ''
       if (!/^[\p{L}\p{N}_-]{1,8}$/u.test(name)) return res.writeHead(400).end('请输入 1 至 8 个文字、数字、横线或下划线')
       if ([...room.clients].some(c => c !== client && c.player.name === name)) {
@@ -111,7 +119,22 @@ export function createFarmServer(filename) {
           send(client.res, 'cast', { wait:client.bite-now })
           return res.writeHead(204).end()
         }
-        if (action === 'reel') {
+        if (action === 'rest') {
+          const { target, cycle } = data
+          if (!Number.isInteger(target) || target<0 || target>3 || cycle!==clockAt(room.farm,now).cycle) {
+            throw Error('当前时段已更新，请重新选择')
+          }
+          client.vote = {target,cycle,until:now+30000}
+          const voters = [...room.clients].filter(c => c.vote?.target===target && c.vote.cycle===cycle && c.vote.until>now)
+          if (voters.length < room.clients.size) {
+            broadcast(room,'vote',{target,cycle,slots:voters.map(c=>c.player.slot),until:Math.min(...voters.map(c=>c.vote.until))})
+            return res.writeHead(204).end()
+          }
+          for (const c of room.clients) c.vote = null
+          farm = structuredClone(room.farm)
+          advance(farm,now,target)
+          farm.version++
+        } else if (action === 'reel') {
           const delay = now - client.bite
           const hooked = client.bite && delay >= 0 && delay < 1800
           client.bite = 0
