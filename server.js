@@ -1,14 +1,13 @@
 import { createServer } from 'node:http'
 import { randomUUID } from 'node:crypto'
-import { mkdirSync, readFileSync, existsSync } from 'node:fs'
+import { mkdirSync, readFileSync } from 'node:fs'
 import { DatabaseSync } from 'node:sqlite'
-import { newFarm, apply } from './farm.js'
+import { newFarm, apply, ranchDefaults } from './farm.js'
 
 const types = { html:'text/html', css:'text/css', js:'text/javascript', png:'image/png' }
 const files = new Map()
-for (const name of ['index.html','app.js','style.css','rules.js','sprites.png','soil.png','lake.png']) {
+for (const name of ['index.html','app.js','style.css','rules.js','sprites.png','soil.png','lake.png','ranch.png']) {
   const path = new URL('./public/' + name, import.meta.url)
-  if (!existsSync(path)) continue
   files.set('/' + name, { type:types[name.split('.').pop()], data:readFileSync(path) })
 }
 
@@ -34,7 +33,7 @@ export function createFarmServer(filename) {
     if (!/^[a-z0-9]{12}$/.test(id)) return res.writeHead(400).end()
     if (!rooms.has(id)) {
       const row = load.get(id)
-      rooms.set(id, { farm:row ? JSON.parse(row.state) : newFarm(), clients:new Set() })
+      rooms.set(id, { farm:row ? {...ranchDefaults(), ...JSON.parse(row.state)} : newFarm(), clients:new Set() })
     }
     const room = rooms.get(id)
     res.writeHead(200, {
@@ -95,7 +94,25 @@ export function createFarmServer(filename) {
     } else {
       let farm
       try {
-        farm = apply(room.farm, data, now)
+        if (action === 'cast') {
+          if (client.bite && now < client.bite+1800) throw Error('已经抛竿了')
+          client.bite = now + 2000 + Math.floor(Math.random()*3500)
+          send(client.res, 'cast', { wait:client.bite-now })
+          return res.writeHead(204).end()
+        }
+        if (action === 'reel') {
+          const delay = now - client.bite
+          const hooked = client.bite && delay >= 0 && delay < 1800
+          client.bite = 0
+          if (!hooked) throw Error('鱼跑掉了，再试一次吧')
+          farm = structuredClone(room.farm)
+          const fish = Math.random() < 0.2 ? 1 : 0
+          farm.catches[fish]++
+          farm.coins += fish ? 24 : 6
+          farm.version++
+        } else {
+          farm = apply(room.farm, data, now)
+        }
       } catch (error) {
         return res.writeHead(409).end(error.message)
       }

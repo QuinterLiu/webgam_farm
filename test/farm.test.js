@@ -41,3 +41,30 @@ test('拒绝越界地块、无效作物与透支', () => {
   }
   assert.ok(apply(farm, {action:'plant',index:10,crop:0}, 10))
 })
+
+test('喂食、收蛋和一次性灌溉升级，禁止提前或重复领取', () => {
+  let farm = newFarm()
+  const act = (action, now=10) => apply(farm, {action,index:9,crop:0},now)
+  assert.throws(()=>act('feed'))
+  assert.throws(()=>act('upgrade'))
+  farm = apply(farm,{action:'harvest',index:4},10)
+  farm = act('feed')
+  assert.equal(farm.stock[2],0)
+  assert.throws(()=>act('eggs',30009))
+  farm = act('eggs',30010)
+  assert.equal(farm.coins,75)
+  assert.throws(()=>act('eggs',30011))
+  farm.coins = 240
+  farm = act('upgrade')
+  assert.equal(farm.coins,120)
+  assert.equal(farm.plots[12].ready,10010)
+  assert.throws(()=>act('upgrade'))
+  farm = act('plant',20)
+  assert.equal(farm.plots[9].ready,10020)
+  assert.throws(()=>act('bonus'))
+  farm.round = 1
+  farm.catches[1]++
+  farm = act('bonus')
+  assert.equal(farm.coins,220)
+  assert.throws(()=>act('bonus'))
+})

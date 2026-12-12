@@ -64,3 +64,16 @@ test('在线成员、聊天和操作权限', {timeout:5000}, async t => {
   assert.equal((await fetch(base+'/action',{method:'POST'})).status,401)
   assert.equal((await fetch(base+'/events?room=bad')).status,400)
 })
+
+test('抛竿只通知本人，提前收竿和伪造鱼获均无效', {timeout:5000}, async t => {
+  const {join} = await start(t)
+  const a = await join()
+  const b = await join()
+  assert.equal((await b.act({action:'reel',fish:1})).status,409)
+  assert.equal((await a.act({action:'cast'})).status,204)
+  const {wait} = await a.read('cast')
+  assert.ok(wait>=2000 && wait<5500)
+  await new Promise(resolve=>setTimeout(resolve,60))
+  assert.equal((await a.act({action:'reel'})).status,409)
+  assert.equal((await join()).farm.coins,30)
+})
