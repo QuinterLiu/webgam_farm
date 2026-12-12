@@ -35,7 +35,7 @@ figure img{display:block;width:100%;height:auto}
 #seasons figure{width:270px}
 #maps figure{width:178px}
 #mines figure{width:32%}
-#delve figure{width:12%;background:#263e35;color:#fff0c7;border-radius:6px}
+#delve figure{width:11.5%;background:#263e35;color:#fff0c7;border-radius:6px}
 #delve span{width:74px}
 #extras figure{width:32%}
 #extras img{max-height:164px;width:auto}
