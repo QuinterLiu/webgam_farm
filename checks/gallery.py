@@ -31,12 +31,13 @@ figure img{display:block;width:100%;height:auto}
 #characters figure{width:89px}
 #characters span{width:86px}
 #items figure{width:89px}
-#items span{width:52px}
+#items span,#techniques span{width:52px}
 #seasons figure{width:270px}
 #maps figure{width:178px}
 #mines figure{width:32%}
-#delve figure{width:11.5%;background:#263e35;color:#fff0c7;border-radius:6px}
-#delve span{width:74px}
+#delve figure,#familiars figure{flex:1;background:#263e35;color:#fff0c7;border-radius:6px}
+#delve span,#familiars span{width:74px}
+#techniques figure{flex:1}
 #extras figure{width:32%}
 #extras img{max-height:164px;width:auto}
 #changes figure{width:49%}
@@ -50,6 +51,8 @@ small{color:#7e563e;font-size:15px}
 <h2>四季农场　<small>同一视角下对照昼夜的屋瓦、湖岸与田地留白</small></h2><section id=seasons></section>
 <h2>探索区　<small>广场、林地与码头的昼夜对应关系</small></h2><section id=maps></section>
 <h2>回声矿洞　<small>苔光矿道、霜晶洞和熔心窟，精灵按同一尺寸比较</small></h2><section id=mines></section><section id=delve></section>
+<h2>随行伙伴　<small>并排比较成长前后的花冠、冰晶与尾焰</small></h2><section id=familiars></section>
+<h2>招式与状态　<small>对照两种铃和两双靴的轮廓，检查强化效果是否清晰</small></h2><section id=techniques></section>
 <h2>十二位角色　<small>首版四位农夫与重绘后的八位居民按同一尺寸排列</small></h2><section id=characters></section>
 <h2>采集、手作与料理　<small>深色外轮廓、短高光与大色块</small></h2><section id=items></section>
 <h2>农场基准　<small>保留首版图集供逐件对照</small></h2><section id=extras></section>
@@ -108,6 +111,16 @@ with sync_playwright() as p:
       }
       const labels = ['小苔灵','夜翼蝠','石甲虫','守护巨像','灰岩','铜矿','星晶矿','下层入口']
       labels.forEach((label,i)=>add('delve',delveIcon(i),label))
+      const {companions} = await import('/companions.js')
+      const {familiarIcon} = await import('/familiar-atlas.js')
+      const {techniqueIcon} = await import('/technique-atlas.js')
+      await Promise.all(['familiars','techniques'].map(load))
+      companions.forEach(({name},i)=>{
+        add('familiars',familiarIcon(i),name+' · 1–2 级')
+        add('familiars',familiarIcon(i+companions.length),name+' · 3 级')
+      })
+      const techniques = ['鸣铃','采矿','震波','闪避','强化鸣铃','完美闪避','护盾','治愈']
+      techniques.forEach((name,i)=>add('techniques',techniqueIcon(i),name))
       const farmers = [[40,17,256,322],[363,25,242,314],[675,19,218,320],[982,19,231,320]]
       farmers.forEach(([x,y,w,h],i)=>{
         const el = document.createElement('span')
