@@ -134,8 +134,6 @@ export function createFarmServer(filename) {
     }
     if (!room.clients.has(client)) return res.writeHead(401).end('连接已断开')
     const now = Date.now()
-    if (now - client.last < 30) return res.writeHead(429).end('动作太快啦')
-    client.last = now
     let data
     try {
       data = JSON.parse(body)
@@ -144,6 +142,10 @@ export function createFarmServer(filename) {
       return res.writeHead(400).end('请求无效')
     }
     const { action, x, y, text } = data
+    // Holding a direction must not consume the input window for a dodge.
+    const limit = action==='mine' && data.op==='go' ? 'lastStep' : 'last'
+    if (now - (client[limit] || 0) < 30) return res.writeHead(429).end('动作太快啦')
+    client[limit]=now
     if (action === 'travel') {
       if (typeof data.zone !== 'string' || !Object.hasOwn(locations,data.zone)) return res.writeHead(400).end('地点无效')
       if (player.zone!==data.zone) leaveMine(client)

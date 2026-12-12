@@ -74,6 +74,8 @@ export function setupMine(context) {
     b.onclick=()=>skill(id)
     skills[id]=b
   }
+  skills.pulse.title='震波 · Q · 消耗 '+pulseCost+' 精力，震慑周围的小型矿灵'
+  skills.dash.title='闪避 · Shift · 消耗 '+dodgeCost+' 精力，短暂无敌'
   function walk() {
     if (!active || !hero?.hp || !keys.size || performance.now()-commandAt<80 || $('dialog[open]')) return
     const {x,y}=route()
