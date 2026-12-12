@@ -190,7 +190,15 @@ export function setupBag({ getFarm, getClock, act }) {
         const n = count(farm,id)
         node.setAttribute('aria-pressed',id===selected)
         node.classList.toggle('empty',page==='bag' && !n)
-        node.querySelector('b').textContent = page==='shop' ? items[id].buy+'金' : '×'+n
+        const badge = node.querySelector('b')
+        if (page === 'craft') {
+          const available = Math.min(...Object.entries(items[id].ingredients)
+            .map(([key,cost]) => Math.floor(count(farm,key)/cost)))
+          badge.classList.toggle('can-make',available > 0)
+          badge.textContent = available ? '可做 '+available : '缺料'
+        } else {
+          badge.textContent = page==='shop' ? items[id].buy+' 金' : '×'+n
+        }
       }
       describe(farm,trading)
     }

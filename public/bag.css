@@ -119,3 +119,4 @@
   }
   #bag:not([data-tab=bag]) .bag-grid i { width:clamp(30px,6svh,52px); max-width:86% }
 }
+#bag .bag-grid b.can-make { background:#387042; color:#fffad8 }
