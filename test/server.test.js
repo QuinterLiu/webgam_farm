@@ -77,3 +77,23 @@ test('抛竿只通知本人，提前收竿和伪造鱼获均无效', {timeout:50
   assert.equal((await a.act({action:'reel'})).status,409)
   assert.equal((await join()).farm.coins,30)
 })
+
+test('升级前的农场保留库存并补齐新功能默认值', async t => {
+  const { DatabaseSync } = await import('node:sqlite')
+  const dir = mkdtempSync(tmpdir()+'/oldfarm-')
+  const file = dir+'/old.db'
+  const db = new DatabaseSync(file)
+  db.exec('CREATE TABLE farms (id TEXT PRIMARY KEY, state TEXT NOT NULL)')
+  const old = {plots:Array(24).fill(null),coins:165,stock:[3,4,5],round:3,picked:20,version:20}
+  db.prepare('INSERT INTO farms VALUES (?,?)').run('abcdefgh1234',JSON.stringify(old))
+  db.close()
+  const {join,close} = await start(t,file)
+  const player = await join()
+  assert.deepEqual(player.farm.stock,old.stock)
+  assert.equal(player.farm.round,3)
+  assert.deepEqual(player.farm.catches,[0,0])
+  assert.equal((await player.act({action:'upgrade'})).status,204)
+  assert.equal((await player.read('farm')).farm.coins,45)
+  close()
+  rmSync(dir,{recursive:true})
+})
