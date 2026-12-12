@@ -1,0 +1,100 @@
+#chimes {
+  width: 490px;
+  max-width: 95vw;
+  max-height: 95svh;
+  padding: clamp(12px,4vw,22px);
+  background: #fff0c2;
+  border: 3px solid #68381e;
+  box-shadow: inset 0 0 0 4px #e1a151,0 5px #4e2c16;
+  border-radius: 18px;
+}
+#chimes h2 { justify-content:center; font-size:clamp(20px,6vw,26px); letter-spacing:.1em; margin-top:5px }
+#chimes .chime-top, #chimes .chime-controls, #chimes .chime-notes, #chimes .chime-rounds {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:6px;
+}
+#chimes .chime-top small { font-size:clamp(11px,3.3vw,13px); text-wrap:balance }
+#chimes .chime-exit { flex-shrink:0; padding:4px 10px; font-size:14px }
+#chimes .chime-legend { margin:6px 0 14px; font-size:14px; line-height:1.6; text-align:center; text-wrap:balance }
+#chimes .chime-rounds { margin-bottom:7px; font-size:14px; font-weight:700 }
+#chimes .chime-rounds span {
+  flex:1;
+  text-align:center;
+  padding:5px 0;
+  background:#ebd6a7;
+  border-radius:8px;
+  color:#755230;
+}
+#chimes .chime-rounds .now { background:#8e502c; color:#ffe9ad }
+#chimes .chime-rounds .passed { background:#48734b; color:#fff7c0 }
+#chimes .chime-deck {
+  padding:10px clamp(6px,3vw,14px) 6px;
+  border-radius:14px;
+  background:linear-gradient(#14384b,#285669);
+  border:3px solid #623a20;
+  box-shadow:inset 0 0 0 2px #ffe196;
+}
+#chimes .chime-bells {
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:5px;
+  align-items:stretch;
+  padding-top:6px;
+  margin-bottom:14px;
+  border-top:4px solid #e6ba65;
+}
+#chimes .chime-bells button {
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:4px;
+  justify-content:space-between;
+  padding:7px 2px 6px;
+  font-size:clamp(12px,3.5vw,15px);
+  background:#22475b;
+  box-shadow:inset 0 -2px #163041;
+  border:2px solid #386775;
+  color:#fff2bc;
+}
+#chimes .chime-bells button:disabled { opacity:1; filter:none }
+#chimes .chime-bells button:enabled { border-color:#efbf63; background:#32657a }
+#chimes .chime-bells button>span:first-child {
+  width:86%;
+  margin:auto;
+  filter:drop-shadow(0 3px #0f2f3e);
+  transform-origin:65% 10%;
+}
+#chimes .chime-bells button:nth-child(2)>span:first-child { width:73% }
+#chimes .chime-bells button:nth-child(3)>span:first-child { width:61% }
+#chimes .chime-bells button.lit {
+  background:#fbea9c;
+  color:#56311a;
+  box-shadow:0 0 13px #ffc654;
+  border-color:#fff7d3;
+}
+#chimes .chime-bells button.lit>span:first-child { animation:chime-swing .28s ease-out }
+#chimes .chime-bells button.echo { border:2px dashed #91dae3; color:#a3d8df; opacity:.75 }
+#chimes .chime-notes { justify-content:center; gap:4px }
+#chimes .chime-notes span {
+  display:grid;
+  place-items:center;
+  background:#163849;
+  color:#aec2c8;
+  font-weight:bold;
+  width:clamp(27px,9vw,38px);
+  aspect-ratio:1;
+  border-radius:7px;
+}
+#chimes .chime-notes .filled { background:#ffdb83; color:#5a351d }
+#chimes[data-state=miss] .chime-notes .filled:not(:has(~ .filled)) { background:#ec9671 }
+#chimes .chime-cue { min-height:3em; font-size:14px; text-align:center; color:#f5f4da; margin:8px 3px 0; text-wrap:balance }
+#chimes .chime-controls { margin:14px 0 10px }
+#chimes .chime-controls button { padding:8px clamp(6px,2vw,12px); font-size:14px }
+#chimes .chime-play { flex:1; color:#fffdec; background:#47744a; box-shadow:inset 0 2px #87ae65,inset 0 -3px #2c5330,0 2px #602e1e }
+#chimes .chime-help { line-height:1.6; font-size:12px; text-align:center; color:#845530; text-wrap:balance }
+@keyframes chime-swing { 0%,100%{ rotate:0deg } 30%{ rotate:-13deg } 70%{ rotate:6deg } }
+@media(prefers-reduced-motion:reduce) {
+  #chimes .chime-bells button.lit>span:first-child { animation:none }
+}
