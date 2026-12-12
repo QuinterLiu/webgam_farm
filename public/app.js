@@ -1,3 +1,4 @@
+import { growth } from './growth.js'
 import { hasStamp, festivals } from './festivals.js'
 import { setupWorld } from './world.js'
 import { locations } from './time.js'
@@ -175,7 +176,9 @@ on('welcome',data => {
   const name = localStorage.getItem('nickname')
   if (name) act('rename',{text:name})
   render(data)
-  notice(!farm.round ? '打开「成长手记」，跟着指引交付第一单' : '欢迎回到湖畔 · 成长手记里有下一步')
+  const {steps,current}=growth(farm)
+  const goal=steps.find(s=>s.id===current)
+  notice(goal?'成长手记 · 下一步「'+goal.title+'」':'欢迎回到湖畔')
 })
 on('farm',data => {
   const old = farm
@@ -187,7 +190,14 @@ on('farm',data => {
   }
   updateActivity()
   if (data.slot !== slot) return
-  if (data.action === 'harvest') notice(crops[old.plots[data.index].crop].name+' +1')
+  if (data.action === 'harvest') {
+    const ready=!farm.round && order(0).every((n,i)=>farm.stock[i]>=n)
+    notice(ready?'首单已备齐，点「交付订单」':crops[old.plots[data.index].crop].name+' +1')
+  } else if (data.action==='deliver' && farm.round===1) {
+    const {steps,current}=growth(farm)
+    const next=steps.find(s=>s.id===current)
+    notice('首单 +'+change+' 金'+(next?' · 下一步「'+next.title+'」':''))
+  }
   else if (change>0) notice('金币 +'+change)
   else if (data.action === 'plant' && !farm.sprinkler) notice('再点一次浇水')
 })

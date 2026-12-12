@@ -44,8 +44,8 @@ function produce(f,now,required) {
     })
     if (!plots.length) continue
     const [label,text]={
-      harvest:['去田里收获','点亮框里的成熟作物收获。留好下面这些数量，先别卖掉。'],
-      water:['去田里浇水','点亮框里的水壶浇水，作物才会开始生长。'],
+      harvest:['标出要收的作物','点下方按钮，田里会亮起金框。点框里的成熟作物收获，先留够订单所需的数量。'],
+      water:['标出缺水的作物','点下方按钮找出缺水的地块。再点地里的水壶浇水，作物就会开始生长。'],
       grow:['查看生长中的作物','等田里的倒计时结束，点成熟作物收获。']
     }[state]
     return {text,action:{...action(label,'field'),plots:plots.map(t=>t.i)}}
@@ -69,7 +69,11 @@ function companionTask(f) {
   const needs=[need('随队开梯',goal.trips),...goal.supplies.map(s=>need(s.name,s.have,s.cost))]
   const text=goal.ready?'材料齐了，在伙伴小屋选'+pet.name+'，点「喂养升级」。':
     !goal.trips?'在小屋选'+pet.name+'出战，带它开启一次阶梯，再回营地喂养。':
-    pet.name+'已完成历练。到伙伴小屋点缺少的材料，查看来源或配方。'
+    pet.name+'已完成历练。'+[
+      '在农场种胡萝卜，去松影林采药草。备齐后回小屋喂养。',
+      '在农场种草莓。用两株药草制作药草茶，备齐后回小屋喂养。',
+      '用面粉和鸡蛋制作面包，另留一枚鸡蛋。备齐后回小屋喂养。'
+    ][i]
   return {text,needs,pet:i,action:{...action('查看'+pet.name,'companion'),pet:i}}
 }
 
@@ -94,7 +98,7 @@ export function guideDetail(f,id,now=Date.now()) {
     }
     if (f.eggsAt) return card(gain,'蛋已准备好。点鸡舍，再点「收蛋」即可入库。',action('去鸡舍收蛋','coop'))
     const task=produce(f,now,[0,0,1])
-    return card(gain,task?'鸡舍需要 1 根玉米。'+task.text:'点鸡舍喂一根玉米，30 秒后再来收蛋。背包里的鸡蛋不计入收蛋次数。',
+    return card(gain,task?'鸡舍需要 1 根玉米。'+(task.action.plots && task.action.plots.every(i=>stage(f.plots[i],now)==='harvest')?'先收一根成熟玉米，再点鸡舍喂食。':task.text):'点鸡舍喂一根玉米，30 秒后再来收蛋。背包里的鸡蛋不计入收蛋次数。',
       task?.action || action('去鸡舍喂食','coop'),[need('玉米',f.stock[2])])
   }
   if (id==='fish') return card('湖鱼 ×1，金币 +6 或 +24','点湖边的钓竿，选择「抛竿」。看到「上钩了」后，在 1.8 秒内点「收竿」。',action('去湖边钓鱼','lake'))

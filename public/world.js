@@ -84,8 +84,8 @@ export function setupWorld(context) {
     zone = place
     book.leave()
     frame = ''
-    tick()
     notice(zone==='mine' ? '' : zone==='farm' ? '回到自己的农场' : '点居民交谈，点发光的物品采集')
+    tick()
   }
   function position(element,x,y,fn) {
     element.style.left = x+'%'

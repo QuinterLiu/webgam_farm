@@ -39,7 +39,7 @@ const selectors={
 function highlight(action,scroll) {
   let nodes
   if (action?.plots) nodes=action.plots.map(index=>$('#field').children[index])
-  else if (action) nodes=[$(selectors[action.target] || '#'+action.target)].filter(Boolean)
+  else if (action) nodes=[selectors[action.target]?$(selectors[action.target]):document.getElementById(action.target)].filter(Boolean)
   else nodes=[]
   for (const el of document.querySelectorAll('.guide-target')) {
     if (!nodes.includes(el)) el.classList.remove('guide-target')
@@ -73,7 +73,7 @@ export function setupGuide({book,getFarm,now,notice,visit,wait,mine,open}) {
     const {id,where,first}=tracking
     const f=getFarm()
     const {action}=guideDetail(f,id,now())
-    if (zone!==where || !action || action.zone!==zone || mine.fighting()) {
+    if (zone!==where || !action || action.zone!==zone || action.target.startsWith('step:') || mine.fighting()) {
       tracking=null
       highlight(null)
       return
@@ -87,7 +87,8 @@ export function setupGuide({book,getFarm,now,notice,visit,wait,mine,open}) {
     if (first || moved) {
       tracking.first=false
       tracking.target=action.target
-      notice(action.label)
+      const prompt=action.plots?'按金框操作地块':action.target==='deliver'?'作物已齐，点「交付订单」':action.label
+      notice(prompt)
     }
     highlight(action,first || moved)
   }
