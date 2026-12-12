@@ -300,8 +300,8 @@ function updateActivity() {
       waiting:[0,'浮漂轻轻摇动，先别收竿…'],
       bite:[0,'上钩了！现在收竿！'],
       lost:[0,'鱼溜走了，再试一次吧'],
-      gold:[2,'锦鲤！湖鱼 +1，金币 +24'],
-      blue:[1,'蓝鲫！湖鱼 +1，金币 +6']
+      gold:[2,'钓到锦鲤！湖鱼 +1，金币 +24'],
+      blue:[1,'钓到蓝鲫！湖鱼 +1，金币 +6']
     }[fishing]
     const active = fishing==='waiting' || fishing==='bite'
     panel('湖心垂钓',icon,message,'全队鱼获　蓝鲫 × '+farm.catches[0]+'　锦鲤 × '+farm.catches[1],
