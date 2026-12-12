@@ -227,3 +227,105 @@ export function mineCommand(cave,farm,slot,cmd,now) {
   } else throw Error('未知矿洞操作')
   return false
 }
+
+function enemyTurn(cave,e,now,dt) {
+  if (e.stun>now) return
+  // The cast location freezes when the warning appears. Movement and dashes
+  // really evade damage, even when a different player drew the creature.
+  if (e.wind) {
+    const w=e.wind
+    if (w.at>now) return
+    e.wind=null
+    e.next=now+[1700,2100,1650,1200][e.kind]
+    if (e.kind===0 || e.kind===2) translate(e,w.x,w.y)
+    emit(cave,w,'blast','',w.size)
+    for (const h of cave.heroes) {
+      if (!h.hp || h.immune>now || distance(h,w)>w.size) continue
+      const damage=Math.min(h.hp,[4,3,6,9][e.kind]+Math.floor(cave.level/5))
+      h.hp-=damage
+      h.immune=now+500
+      emit(cave,h,'hurt','−'+damage)
+      if (!h.hp) {
+        stop(h)
+        emit(cave,h,'help','倒地')
+      }
+    }
+    return
+  }
+  const prey=closest(e,cave.heroes.filter(h=>h.hp))
+  if (!prey) return
+  const reach=[9,28,14,20][e.kind]
+  if (distance(e,prey)>reach) {
+    towards(e,prey,[6.5,9,5.5,7][e.kind]*dt)
+  } else if (now>=e.next) {
+    const rage=e.kind===3 && e.hp<=e.max/2
+    const wait=rage ? 820 : [900,1100,1250,1300][e.kind]
+    e.wind={x:prey.x,y:prey.y,size:rage ? 17 : [8,7,10,14][e.kind],at:now+wait,wait}
+  }
+}
+
+function descend(cave,farm,now) {
+  if (cave.level===15) return reset(cave,'win')
+  const full=cave.level%5===0
+  for (const h of cave.heroes) {
+    stop(h)
+    Object.assign(h,place(h.slot),{energy:100,immune:now+2000,next:0,pulse:0,dodge:0,aid:0,
+      hp:full?maxLife(farm.mine):Math.min(maxLife(farm.mine),h.hp+8)})
+  }
+  floor(cave,cave.level+1,now)
+}
+
+export function stepCave(cave,farm,now) {
+  if (!cave.level || now<=cave.last) return false
+  const dt=Math.min(.2,(now-cave.last)/1000)
+  cave.last=now
+  let save=false
+  for (const h of cave.heroes) {
+    if (!h.hp) continue
+    h.energy=Math.min(100,h.energy+dt*8)
+    if (h.goal) {
+      towards(h,h.goal,32*dt)
+      if (distance(h,h.goal)<.01) stop(h)
+      continue
+    }
+    if (!h.aim) continue
+    const t=target(cave,h.aim)
+    if (!t) {
+      stop(h)
+      continue
+    }
+    const enemy=t.id.startsWith('e')
+    if (distance(h,t)>(enemy?12:7)) {
+      towards(h,t,32*dt)
+      continue
+    }
+    if (t===cave.gate) {
+      descend(cave,farm,now)
+      return save
+    }
+    if (t.id.startsWith('h')) {
+      t.aid+=dt
+      if (t.aid>=.99) {
+        t.hp=Math.ceil(maxLife(farm.mine)/2)
+        t.immune=now+2500
+        t.aid=0
+        stop(h)
+        emit(cave,t,'heal','救起 +'+t.hp)
+      }
+      continue
+    }
+    if (h.next>now) continue
+    h.next=now+(enemy ? 550 : 420)
+    emit(cave,h,enemy?'ring':'swing','',enemy?12:0)
+    if (enemy) hit(cave,farm,t,5+2*farm.mine.bell,now)
+    else mineRock(cave,farm,t)
+    if (!t.hp) {
+      stop(h)
+      save=true
+    }
+  }
+  checkGate(cave,farm)
+  for (const e of cave.enemies) enemyTurn(cave,e,now,dt)
+  if (!cave.heroes.some(h=>h.hp)) reset(cave,'down')
+  return save
+}
