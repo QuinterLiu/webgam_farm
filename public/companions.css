@@ -1,0 +1,91 @@
+#companions {
+  width:524px;max-width:96vw;max-height:94svh;overscroll-behavior:contain;
+  background:#ffe4a8;border:3px solid #60351e;box-shadow:inset 0 0 0 4px #df9949,0 5px #522b18;
+  font-size:15px;padding:clamp(13px,3vw,19px)
+}
+#companions :is(.pet-bar,.pet-roster,.pet-bio,.pet-title,.pet-goal,.pet-food,.pet-actions) {
+  display:flex;align-items:center;gap:9px
+}
+#companions small {font-size:12px}
+#companions button {font-size:14px;padding:7px 10px}
+#companions .pet-bar strong {font-size:19px}
+#companions .pet-bar small {color:#814b25}
+#companions .pet-bar button {margin-left:auto}
+#companions .pet-roster {margin:13px 0}
+#companions .pet-roster button {
+  flex:1;display:flex;gap:5px;align-items:center;justify-content:center;padding:8px 3px;
+  border-color:#9d5425;background:#ffda85
+}
+#companions .pet-roster button>span {width:43px;flex:none}
+#companions .pet-roster button[aria-pressed=true],#companions .pet-feed {
+  color:#fff7d0;background:#477443;border-color:#39522e;
+  box-shadow:inset 0 2px #94b855,inset 0 -3px #315430,0 2px #532e1b
+}
+#companions .pet-detail {background:#fff3ce;border:2px solid #a9622e;border-radius:12px;padding:13px}
+#companions .pet-bio {gap:14px;line-height:1.55}
+#companions .pet-portrait {
+  width:32%;aspect-ratio:1.23;flex:none;display:flex;align-items:flex-end;justify-content:center;
+  background-size:cover;background-position:center top;border:2px solid #774021;border-radius:10px;
+  box-shadow:inset 0 -5px #20162926
+}
+#companions .pet-portrait>span {
+  width:67%;margin-bottom:3%;filter:drop-shadow(0 3px 1px #19131e88) drop-shadow(0 0 3px #fffba073)
+}
+#companions .pet-title strong {font-size:19px}
+#companions .pet-title b {font-size:12px;color:#fff6b2;background:#734322;border-radius:12px;padding:1px 8px}
+#companions .pet-skill {display:block;color:#386232;margin:4px 0}
+#companions .pet-note {
+  border-bottom:2px dashed #ddb677;color:#845126;padding:0 0 10px;margin:11px 0;font-size:14px
+}
+#companions .pet-next {
+  display:flex;align-items:center;gap:6px;color:#285635;background:#e3edb1;
+  border-radius:6px;padding:6px 8px;font-size:13px
+}
+#companions .pet-bio>div:last-child,#companions .pet-next {text-wrap:balance}
+#companions .pet-next>span {flex:none;width:32px}
+#companions .pet-goal {justify-content:space-between;margin:11px 0 7px}
+#companions .pet-goal small {display:flex;align-items:center;gap:5px;text-align:right}
+#companions .pet-marks {display:flex;gap:3px}
+#companions .pet-marks span {width:8px;height:12px;border-radius:3px;background:#dcae75}
+#companions .pet-marks .lit {background:#588143}
+#companions .pet-food button {
+  flex:1;display:flex;align-items:center;gap:9px;border-width:1px;padding:7px;text-align:left;
+  line-height:1.55;box-shadow:0 2px #b87537
+}
+#companions .pet-food button>:first-child {width:36px;flex:none}
+#companions .pet-food small {font-weight:normal}
+#companions .met {color:#366135}
+#companions button.met {background:#e5edb8;border-color:#758951}
+#companions button.short {color:#873208;background:#ffe0af;border-color:#c57233}
+#companions .pet-actions {margin:14px 0 3px}
+#companions .pet-actions button {flex:1}
+#companions .pet-help {margin-top:12px;font-size:13px}
+#companions .pet-help summary {color:#67391a;cursor:pointer;font-weight:bold;width:fit-content}
+#companions .pet-help p {line-height:1.65;margin:6px 0}
+#companions .pet-status:not(:empty) {margin-top:10px;font-weight:bold;color:#3f6227}
+#companions .pet-mature {margin:9px 0;color:#386232;font-weight:bold}
+@media(max-width:430px) {
+  #companions {font-size:13px}
+  #companions .pet-detail {padding:9px}
+  #companions .pet-roster {gap:5px;margin:10px 0}
+  #companions .pet-roster button {font-size:13px;display:grid;gap:2px;justify-items:center;padding:5px 3px}
+  #companions .pet-roster button>span {width:35px}
+  #companions :is(.pet-bar,.pet-food,.pet-goal) {gap:5px}
+  #companions :is(.pet-title,.pet-bar) strong {font-size:16px}
+  #companions .pet-bio {gap:9px}
+  #companions .pet-portrait {width:31%;aspect-ratio:1}
+  #companions .pet-portrait>span {width:82%;margin-bottom:6%}
+  #companions .pet-note {margin:8px 0;font-size:12px;padding-bottom:8px}
+  #companions .pet-food button {font-size:12px;gap:4px;padding:6px 3px}
+  #companions .pet-food button>:first-child {width:26px}
+  #companions .pet-next {font-size:12px}
+  #companions .pet-marks {display:none}
+  #companions .pet-help {margin-top:8px}
+}
+@media(max-width:360px) {
+  #companions .pet-bar button {padding:5px}
+  #companions .pet-goal b {font-size:12px}
+  #companions .pet-title {gap:4px}
+  #companions .pet-food button>:first-child {width:23px}
+  #companions small {font-size:11px}
+}

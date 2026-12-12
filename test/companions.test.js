@@ -4,15 +4,9 @@ import { newFarm } from '../farm.js'
 import { applyPet, companions, petDefaults, petGoal, petPower } from '../public/companions.js'
 import { change, count, itemAction } from '../public/items.js'
 
-function create() {
-  const farm=newFarm()
-  farm.pets=petDefaults()
-  return farm
-}
-
 test('每个农场的嫩芽兔单独成长，同一次喂养不会扣两次菜',()=>{
-  const farm=create()
-  const other=create()
+  const farm=newFarm()
+  const other=newFarm()
   const feed={action:'pet',id:0,index:1}
   assert.deepEqual(farm.pets,{levels:[1,0,0],trips:[0,0,0]})
   change(farm,'carrot',1)
@@ -30,7 +24,7 @@ test('每个农场的嫩芽兔单独成长，同一次喂养不会扣两次菜',
 })
 
 test('拒绝伪造伙伴阶段和消耗，材料不足时保留库存及星晶',()=>{
-  const farm=create()
+  const farm=newFarm()
   change(farm,'fish',1)
   const initial=structuredClone(farm)
   const invite={action:'pet',id:1,index:0}
@@ -52,7 +46,7 @@ test('拒绝伪造伙伴阶段和消耗，材料不足时保留库存及星晶',
 })
 
 test('三种伙伴使用现有食材和料理成长，满级分别解锁护盾、精力和追击',()=>{
-  const farm=create()
+  const farm=newFarm()
   for (const id of ['corn','berry','carrot','strawberry','egg','mushroom','herb','fish','flour']) change(farm,id,4)
   for (const id of ['cake','tea','pie','bread','soup']) itemAction(farm,{op:'craft',id})
   farm.mine.shards=6
