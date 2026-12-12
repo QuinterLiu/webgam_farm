@@ -58,20 +58,24 @@ export function setupMine(context) {
   }})
   const farmPet=$('#farm-pet')
   const minePet=$('#mine-pet')
-  farmPet.onclick=minePet.onclick=()=>stable.open()
+  minePet.onclick=()=>stable.open()
   function companionsView() {
     stable.refresh()
     const farm=getFarm()
     if (!farm?.pets) return
     const id=getPet(), level=farm.pets.levels[id]
-    const ready=companions.some((_,i)=>petGoal(farm,i)?.ready)
-    const key=[id,level,ready].join('/')
+    const feed=companions.findIndex((_,i)=>farm.pets.levels[i] && petGoal(farm,i)?.ready)
+    const invite=companions.findIndex((_,i)=>!farm.pets.levels[i] && petGoal(farm,i)?.ready)
+    const ready=feed>=0 || invite>=0
+    const key=[id,level,feed,invite].join('/')
     if (farmPet.dataset.key===key) return
     farmPet.dataset.key=key
     farmPet.hidden=false
+    farmPet.onclick=()=>stable.open(feed>=0?feed:invite>=0?invite:id)
     farmPet.classList.toggle('ready',ready)
     farmPet.replaceChildren(familiarIcon(portrait(farm,id)))
-    make(farmPet,'b','',ready?'伙伴 · 可成长':'伙伴 · '+level+'级')
+    make(farmPet,'b','',feed>=0?'伙伴可喂养':invite>=0?'伙伴可邀请':'伙伴 · '+level+'级')
+    minePet.classList.toggle('has-post',ready)
     minePet.replaceChildren(familiarIcon(portrait(farm,id)))
     make(minePet,'b','',companions[id].name)
     farmPet.title=minePet.title='伙伴小屋 · '+companions[id].name+' · '+companions[id].description
@@ -252,8 +256,10 @@ export function setupMine(context) {
     const label=friend ? name(o.slot) : (enemy?monsters:minerals)[o.kind]
     const info=down?'救援 '+label:friend?label:enemy?'锁定'+label:'开采'+label
     el.setAttribute('aria-label',info)
-    el.title=info
-    el.style.zIndex=(down?200:friend?110:0)+Math.round(o.y)
+    el.title=friend || enemy?info:info+' · '+veinEffects[o.kind]
+    // The feet still sort within each layer, but foreground ore cannot hide
+    // a casting spirit or intercept a tap on a locked enemy.
+    el.style.zIndex=(down?240:friend?160:enemy?80:0)+Math.round(o.y)
     el.disabled=friend && !down
     el.classList.toggle('down',down)
     el.classList.toggle('self',o.id===hero.id)
@@ -275,7 +281,7 @@ export function setupMine(context) {
       pet.classList.toggle('charged',o.bond===100)
     }
     const tag=el.querySelector('small')
-    write(tag,frozen?'冰冻 '+Math.ceil((o.frozen-now)/1000)+'s':down?(o.aid?'救援中':'救助'):boss && o.hp<=o.max/2?'巨像 · 激怒':label)
+    write(tag,frozen?'冰冻 '+Math.ceil((o.frozen-now)/1000)+'s':down?(o.aid?'救援中':'救助'):boss && o.hp<=o.max/2?'巨像激怒':label)
     const bar=el.lastChild
     bar.hidden=!friend && !enemy && o.hp===o.max || down && !o.aid
     bar.firstChild.style.width=(down?o.aid:o.hp/(friend?maxLife(getFarm().mine):o.max))*100+'%'
@@ -303,7 +309,15 @@ export function setupMine(context) {
     if (size) {
       e.style.width=e.style.height=(2*size)+'%'
     }
-    position(e,text?{x:Math.max(14,Math.min(86,event.x)),y:event.y-(type==='assist'?3:10)}:event)
+    if (text) {
+      // Float numbers beside the target. Keep the name, health and safe zone
+      // under its feet clear, even when the last hit also grants loot.
+      const number=type==='hit' || type==='hurt'
+      const side=event.x>74?-1:1
+      const x=event.x+(number?side*8:type==='assist'?-9:0)
+      const y=event.y-(number?5:type==='assist'?2:12)
+      position(e,{x:Math.max(number?5:15,Math.min(number?95:85,x)),y:Math.max(22,y)})
+    } else position(e,event)
     setTimeout(()=>e.remove(),text?1050:470)
     if (type==='loot' || type==='heal') log(text)
   }
@@ -365,9 +379,14 @@ export function setupMine(context) {
     const cue=$('#mine-cue')
     cue.dataset.state=windowCast?'gold':danger?'danger':gold?'gold':''
     const pattern=danger && patterns[danger.shape]
+    cue.classList.toggle('timing',!!danger)
+    if (danger) {
+      cue.style.setProperty('--timing',Math.max(0,100-(danger.at-now)*100/danger.wait)+'%')
+      cue.style.setProperty('--target',canDash?(100-perfectWindow*100/danger.wait)+'%':'100%')
+    }
     write(cue,!hero.hp?'等待队友靠近救援':windowCast?pattern[0]+' · 现在闪避可反击！':
       danger?pattern[0]+' · '+pattern[1]:gold?'金铃 · 远程双倍 '+Math.ceil((hero.counter-now)/1000)+'s':
-      gate.open?'阶梯已开 · 伙伴历练 +1':ore?minerals[ore.kind]+' · '+veinEffects[ore.kind]:
+      gate.open?'阶梯已开 · '+pet.name+'已开梯 '+f.pets.trips[hero.pet]+' 次':ore?minerals[ore.kind]+' · '+veinEffects[ore.kind]:
       readyPet?pet.skill+'就绪 · '+pet.description:!cave.enemies.length?'点矿石开采，解锁阶梯':
       !hero.aim?'点击矿灵鸣铃，或采矿蓄力':pet.name+' · 默契 '+hero.bond+'/100')
     const meal=Object.keys(food).find(id=>count(f,id))

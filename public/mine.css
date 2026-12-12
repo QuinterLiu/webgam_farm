@@ -104,7 +104,7 @@ main[data-zone="mine"] #mine-side .card {display:block}
 #arena .piece:enabled:hover .figure {scale:1.06}
 #arena .nametag {
   display:none;position:absolute;bottom:110%;background:#291921ed;padding:1px 5px;color:#ffedc5;
-  white-space:nowrap;border-radius:6px;font-size:clamp(10px,1.4cqw,15px);max-width:16cqw;text-overflow:ellipsis;overflow:hidden
+  white-space:nowrap;border-radius:6px;font-size:clamp(10px,1.4cqw,15px);max-width:max(16cqw,56px);text-overflow:ellipsis;overflow:hidden
 }
 #arena :is(.hero,.selected,.boss,.piece:enabled:hover) .nametag {display:block}
 #arena .self .nametag {background:#1b5138;color:#f2ffd2}
@@ -123,7 +123,7 @@ main[data-zone="mine"] #mine-side .card {display:block}
 .stairs b {position:absolute;top:91%;background:#fff5bc;color:#643e20;border-radius:6px;padding:2px .4em;white-space:nowrap;font-size:.88em}
 #arena :is(.mine-fx,.footprint) {position:absolute;translate:-50% -50%;border-radius:50%;pointer-events:none}
 .footprint {border:2px solid #fff5b9;width:4%;aspect-ratio:1;background:#c7ee805c}
-.mine-fx {z-index:210;animation:ripple .46s ease-out forwards}
+.mine-fx {z-index:330;animation:ripple .46s ease-out forwards}
 .mine-fx.ring {border:2px solid #ffea85;box-shadow:0 0 12px #ffdd56,inset 0 0 14px #ffeb90}
 .mine-fx.pulse {border:4px solid #fff;box-shadow:0 0 19px #73efff,inset 0 0 40px #61f7fd;background:#97ceff40}
 
@@ -154,7 +154,7 @@ main[data-zone="mine"] #mine-side .card {display:block}
 .warning.perfect path {fill:#ff9b26;stroke:#fff3a4;stroke-width:3;stroke-dasharray:none;filter:drop-shadow(0 0 4px #ffb414)}
 .impact {animation:fade-out .36s ease-in forwards}
 .impact path {fill:#ff5a3877;stroke:#ffae64;stroke-width:3}
-.impact.counter {z-index:109}
+.impact.counter {z-index:164}
 .impact.counter path {stroke:#fff6ac;stroke-width:5;filter:drop-shadow(0 0 4px #ffb414)}
 @keyframes fade-out {to{opacity:0}}
 #mine-cue {
@@ -205,3 +205,17 @@ main:not([data-zone="farm"]) #farm-pet:not([hidden]) {display:none}
   .mine-links button {font-size:clamp(10px,2.85cqw,14px);border-radius:7px}
   #mine-guard:not([hidden]) {bottom:calc(100% + .7em)}
 }
+
+/* One timing scale for every attack. The white tick enters gold precisely when
+   the server can award a perfect dodge. Cooldown removes the gold segment. */
+#mine-cue.timing::before,#mine-cue.timing::after {
+  content:'';position:absolute;top:calc(100% + 4px);border-radius:3px;box-shadow:0 0 0 1px #301619
+}
+#mine-cue.timing::before {
+  left:0;right:0;height:clamp(3px,.6cqw,6px);background:linear-gradient(90deg,#bd4837 var(--target),#ffda44 var(--target))
+}
+#mine-cue.timing::after {
+  left:var(--timing);translate:-50% -2px;height:clamp(7px,1cqw,10px);width:3px;background:#fff
+}
+#arena .mine-fx.hit {background:#301413cf;color:#fff3af;padding:0 .3em;border-radius:6px;line-height:1.4}
+#arena .mine-fx.perfect {color:#ffe484;border:1px solid #ffcd55}

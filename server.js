@@ -144,8 +144,9 @@ export function createFarmServer(filename) {
       return res.writeHead(400).end('请求无效')
     }
     const { action, x, y, text } = data
-    // Holding a direction must not consume the input window for a dodge.
-    const limit = action==='mine' && data.op==='go' ? 'lastStep' : 'last'
+    // Movement, evasions and immediately targeting a counter are separate inputs.
+    const limit = action==='mine' && data.op==='go' ? 'lastStep'
+      : action==='mine' && data.op==='dash' ? 'lastDash' : 'last'
     if (now - (client[limit] || 0) < 30) return res.writeHead(429).end('动作太快啦')
     client[limit]=now
     if (action === 'travel') {
