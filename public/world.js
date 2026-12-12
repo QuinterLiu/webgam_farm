@@ -36,6 +36,7 @@ export function setupWorld(context) {
   for (const btn of document.querySelectorAll('[data-bag]')) {
     btn.onclick = () => bag.open(btn.dataset.bag)
   }
+  $('#season').onclick = () => {if (getFarm()) book.open('festival')}
   $('#clock').onclick = wait
   $('#journal').onclick = () => book.open()
   $('#almanac .dismiss').onclick = () => almanac.close()
@@ -194,6 +195,7 @@ export function setupWorld(context) {
     tick()
     const f = getFarm()
     updateMarkers(f)
+    if (data.action==='festival') log('节会完成！全队获得 35 金币，查看手记中的节会印章。')
     if (data.action==='quest') log(npcs[data.npc].name+'的故事有了新进展，手记已更新')
     if (data.slot===getSlot() && data.action==='gather') notice('采集到'+items[data.id].name+' · 背包共 '+count(f,data.id))
   }

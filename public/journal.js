@@ -1,3 +1,4 @@
+import { festivals, hasStamp } from './festivals.js'
 import { chapters, endings, npcs } from './story.js'
 import { locations, periods, starts } from './time.js'
 import { available, ending, hearts } from './adventure.js'
@@ -78,7 +79,7 @@ export function setupJournal({getFarm,getClock,bag,visit,wait,act,notice}) {
     const f = getFarm()
     const index = f.main.length
     const quest = chapters[index]
-    add(parent,'h2','雾里第七声').append(add(document.createDocumentFragment(),'small', index+' / '+chapters.length))
+    add(add(parent,'h2','雾里第七声'),'small',index+' / '+chapters.length)
     if (!quest) {
       const result = ending(f)
       add(parent,'h3',result.title)
@@ -138,6 +139,43 @@ export function setupJournal({getFarm,getClock,bag,visit,wait,act,notice}) {
     rosterList(book)
   }
 
+  function festival() {
+    const f = getFarm(), round=f.round, season=round%4
+    const event=festivals[season], npc=npcs[event.npc]
+    const {period}=getClock()
+    const done=f.stamps?.[season]===round
+    const row=add(book,'div','','bio')
+    row.append(localIcon(event.npc))
+    const info=add(row,'div')
+    add(info,'h3',event.title+' · '+npc.name)
+    add(info,'b',locations[event.zone]+'　'+periods[event.period]+' '+starts[event.period]+':00')
+    add(info,'p',event.intro)
+    if (done) {
+      add(book,'p',event.reply)
+      add(book,'b','本季已完成 · 金币 +35，'+npc.name+'好感 +2')
+    } else {
+      requireItems(book,event)
+      add(book,'small','每季可参加一次，答对后才扣除物品。交付小镇订单将换季。')
+      if (period!==event.period) button(book,'等到'+periods[event.period],wait,'go')
+      else if (zone!==event.zone) locate(book,event.npc)
+      else {
+        add(book,'p',event.question)
+        event.options.forEach((label,answer)=>{
+          const btn=button(book,label,()=>interact('festival',{round,answer}),'go')
+          btn.disabled=!available(f,event,getClock())
+        })
+        if (!available(f,event,getClock())) add(book,'small','还缺节会用品，点物品查看来源。')
+      }
+    }
+    add(book,'small','','error')
+    add(book,'h3','节会印章 · 首次完成永久生效')
+    for (const [i,fest] of festivals.entries()) {
+      const earned=hasStamp(f,i)
+      const perk=add(book,'p',(earned?'✓ ':'○ ')+fest.title+'　'+fest.perk)
+      if (earned) perk.className='earned'
+    }
+  }
+
   function history() {
     const f = getFarm()
     function list(scenes,path,who) {
@@ -162,11 +200,12 @@ export function setupJournal({getFarm,getClock,bag,visit,wait,act,notice}) {
     person=i
     title(book,'汀铃镇手记')
     const tabs = add(book,'div','','tabs')
-    for (const [key,label] of [['main','主线'],['friends','居民'],['history','回忆']]) {
+    for (const [key,label] of [['main','主线'],['friends','居民'],['festival','节会'],['history','回忆']]) {
       button(tabs,label,()=>open(key)).setAttribute('aria-pressed',tab===key)
     }
     if (tab==='main') main(book,true)
     if (tab==='friends') profile()
+    if (tab==='festival') festival()
     if (tab==='history') history()
     show(book)
   }
@@ -297,7 +336,13 @@ export function setupJournal({getFarm,getClock,bag,visit,wait,act,notice}) {
       add(roster,'h2','镇民行程')
       rosterList(roster)
     }
-    if (book.open) open(tab)
+    if (book.open) {
+      const scroll = book.scrollTop
+      const expanded = [...book.querySelectorAll('details')].filter(d=>d.open).map(d=>d.firstChild.textContent)
+      open(tab)
+      for (const d of book.querySelectorAll('details')) d.open = expanded.includes(d.firstChild.textContent)
+      book.scrollTop = scroll
+    }
     if (talk.open) drawTalk()
   }
   function leave() {

@@ -5,13 +5,14 @@ import { DatabaseSync } from 'node:sqlite'
 import { newFarm, apply, ranchDefaults } from './farm.js'
 
 import { applyChimes } from './public/chimes.js'
+import { hasStamp } from './public/festivals.js'
 import { change } from './public/items.js'
 import { advance, locations, clockAt } from './public/time.js'
 
 const types = { html:'text/html', css:'text/css', js:'text/javascript', png:'image/png' }
 const files = new Map()
 const assets = [
-  'world.css','world.js','journal.js','chimes.js','chimes.css',
+  'festivals.js','world.css','world.js','journal.js','chimes.js','chimes.css',
   'index.html','app.js','time.js','style.css','rules.js','adventure.js','story.js','items.js',
   'atlas.js','bag.js','bag.css','goods.png','crafts.png','locals.png',
   'sprites.png','soil.png','lake.png','ranch.png','summer.png','autumn.png','winter.png',
@@ -157,7 +158,7 @@ export function createFarmServer(filename) {
           client.bite = 0
           if (!hooked) throw Error('鱼跑掉了，再试一次吧')
           farm = structuredClone(room.farm)
-          const fish = Math.random() < 0.2 ? 1 : 0
+          const fish = Math.random() < (hasStamp(farm,1) ? 0.35 : 0.2) ? 1 : 0
           farm.catches[fish]++
           change(farm,'fish',1)
           farm.coins += fish ? 24 : 6

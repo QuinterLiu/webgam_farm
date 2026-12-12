@@ -1,3 +1,4 @@
+import { hasStamp, festivals } from './festivals.js'
 import { setupWorld } from './world.js'
 import { locations } from './time.js'
 import { crops, order, reward, stage, seasons, marketPrice } from './rules.js'
@@ -135,6 +136,11 @@ function render(data) {
   const year = Math.floor(farm.round / seasons.length)+1
   const market = season.crop===null ? '冬藏 · 平价' : crops[season.crop].name+' 售价 +50%'
   $('#season').textContent = '第 '+year+' 年 · '+season.name+'　'+market
+  $('#season').title = '点击查看'+festivals[farm.round%4].title
+  seeds.forEach((btn,i)=>{
+    const {cost,seconds}=crops[i]
+    btn.querySelector('small').textContent = (cost?cost+' 金':'免费')+' · '+seconds*(hasStamp(farm,3) ? 0.8 : 1)+'秒'
+  })
   world.update(data)
   const need = order(farm.round)
   farm.stock.forEach((n,i) => {
@@ -149,7 +155,7 @@ function render(data) {
     row.querySelector('button').disabled = !n
   })
   $('#deliver').disabled = need.some((n,i) => farm.stock[i]<n)
-  $('#deliver span').textContent = '+'+reward(farm.round)
+  $('#deliver span').textContent = '+'+(reward(farm.round)+(hasStamp(farm,2)?10:0))
 }
 setInterval(drawPlots,250)
 

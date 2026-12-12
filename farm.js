@@ -1,6 +1,7 @@
 import { crops, order, reward, stage, marketPrice } from './public/rules.js'
 
 import { adventureDefaults, adventureAction } from './public/adventure.js'
+import { attend, hasStamp } from './public/festivals.js'
 import { change } from './public/items.js'
 
 export function ranchDefaults() {
@@ -22,8 +23,12 @@ export function apply(farm, command, now, zone='farm') {
   const next = structuredClone(farm)
   next.version++
   const type = Number.isInteger(crop) && crops[crop]
-  if (['item','gather','talk','gift','quest'].includes(action)) {
+  const duration = type => type.seconds * (hasStamp(farm,3) ? 800 : 1000)
+  if (action==='festival') {
+    attend(next,command,now,zone)
+  } else if (['item','gather','talk','gift','quest','mail'].includes(action)) {
     adventureAction(next,command,now,zone)
+    if (action==='gather' && command.id==='herb' && zone==='woods' && hasStamp(farm,0)) change(next,'herb',1)
   } else if (action === 'feed') {
     if (farm.eggsAt || !farm.stock[2]) throw Error('需要一根玉米和空蛋窝')
     next.stock[2]--
@@ -39,7 +44,7 @@ export function apply(farm, command, now, zone='farm') {
     next.coins -= 120
     next.sprinkler = true
     for (const plot of next.plots) {
-      if (plot && !plot.ready) plot.ready = now + crops[plot.crop].seconds * 1000
+      if (plot && !plot.ready) plot.ready = now + duration(crops[plot.crop])
     }
   } else if (action === 'bonus') {
     if (farm.bonus || !farm.round || !farm.nests || !farm.catches.some(Boolean)) {
@@ -53,7 +58,7 @@ export function apply(farm, command, now, zone='farm') {
       throw Error('请查看最新订单和库存')
     }
     next.stock = farm.stock.map((n,i) => n - need[i])
-    next.coins += reward(next.round++)
+    next.coins += reward(next.round++) + (hasStamp(farm,2) ? 10 : 0)
   } else if (action === 'sell') {
     if (!type || !farm.stock[crop]) throw Error('仓库里没有这种作物')
     next.stock[crop]--
@@ -65,9 +70,9 @@ export function apply(farm, command, now, zone='farm') {
     if (action === 'plant') {
       if (!type || type.cost > farm.coins) throw Error('金币不足，可免费种胡萝卜')
       next.coins -= type.cost
-      next.plots[index] = { crop, ready: farm.sprinkler ? now + type.seconds * 1000 : 0 }
+      next.plots[index] = { crop, ready: farm.sprinkler ? now + duration(type) : 0 }
     } else if (action === 'water') {
-      plot.ready = now + crops[plot.crop].seconds * 1000
+      plot.ready = now + duration(crops[plot.crop])
     } else if (action === 'harvest') {
       next.stock[plot.crop]++
       next.picked++

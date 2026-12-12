@@ -128,3 +128,7 @@ summary {cursor:pointer;font-weight:bold}
   #track {bottom:1.5%;padding:5px 11px}
   main:not([data-zone="farm"]) #notice {top:15%;bottom:auto;font-size:11px}
 }
+#season {border:1px solid #bd7c46;box-shadow:inset 0 -2px #e1a960;font-size:13px}
+#season::after {content:' · 节会 ›';color:#963619}
+#book p.earned {color:#386a2c;font-weight:bold}
+@media(max-width:480px){#book .tabs button{font-size:13px;padding:7px 1px}}
