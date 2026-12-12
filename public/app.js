@@ -4,6 +4,8 @@ const $ = selector => document.querySelector(selector)
 const makeRoom = () => [...crypto.getRandomValues(new Uint8Array(6))].map(n=>n.toString(16).padStart(2,'0')).join('')
 const room = /^[a-z0-9]{12}$/.test(location.hash.slice(1)) ? location.hash.slice(1)
   : localStorage.getItem('farm') || makeRoom()
+const recent = [room, ...(localStorage.getItem('recent') || '').split(',').filter(id => id!==room && /^[a-z0-9]{12}$/.test(id))].slice(0,8)
+localStorage.setItem('recent',recent.join(','))
 localStorage.setItem('farm',room)
 history.replaceState(null,'','#'+room)
 window.onhashchange = () => location.reload()
@@ -45,7 +47,11 @@ async function act(action, fields = {}) {
     const response = await fetch('/action', {
       method:'POST', headers:{'x-session':token},body:JSON.stringify({action,...fields})
     })
-    if (!response.ok) notice(await response.text())
+    if (!response.ok) {
+      const message = await response.text()
+      if (action === 'rename' && $('#settings').open) $('#feedback').textContent = message
+      else notice(message)
+    }
     return response.ok
   } catch {
     notice('网络异常，请稍后重试')
@@ -142,6 +148,8 @@ on('welcome',data => {
   token = data.token
   slot = data.slot
   art(slot,$('#portrait'))
+  const name = localStorage.getItem('nickname')
+  if (name) act('rename',{text:name})
   render(data)
   notice('点击成熟作物收获，点击空地播种')
 })
@@ -172,11 +180,12 @@ on('players',list => {
       node = item($('#people'),'div','<span></span>')
       node.id = 'player'+p.slot
       node.dataset.slot = p.slot
-      node.firstChild.textContent = p.name+(p.slot===slot?' · 我':'')
       node.append(art(p.slot))
     }
+    node.firstChild.textContent = p.name+(p.slot===slot?' · 我':'')
     node.style.left = p.x+'%'
     node.style.top = p.y+'%'
+    node.classList.toggle("overlap", p.y>43)
   }
 })
 on('chat',({slot,text}) => {
@@ -297,3 +306,43 @@ for (const spot of document.querySelectorAll('.spot')) {
 }
 $('#back').onclick = () => activity.close()
 setInterval(updateActivity,100)
+
+const settings = $('#settings')
+$('#me').onclick = () => {
+  if (!token) return
+  $('#feedback').textContent = ''
+  $('#settings input').value = $('#me').textContent
+  $('#recent').replaceChildren()
+  for (const id of recent) {
+    const link = item($('#recent'),'a','')
+    link.href = '#'+id
+    link.textContent = (id===room ? '当前 · ' : '进入 · ')+id
+  }
+  settings.showModal()
+}
+$('#settings form').onsubmit = async event => {
+  event.preventDefault()
+  const text = $('#settings input').value.trim()
+  if (await act('rename',{text})) {
+    localStorage.setItem('nickname',text)
+    settings.close()
+  }
+}
+$('#leave').onclick = () => settings.close()
+$('#create').onclick = () => { location.hash = makeRoom() }
+
+const steps = {
+  ArrowUp:[0,-1], ArrowDown:[0,1], ArrowLeft:[-1,0], ArrowRight:[1,0],
+  w:[0,-1], s:[0,1], a:[-1,0], d:[1,0]
+}
+let lastMove = 0
+window.addEventListener('keydown',event => {
+  if (event.target.matches('input') || $('dialog[open]') || event.ctrlKey || event.metaKey || event.altKey) return
+  const player = players.find(p=>p.slot===slot)
+  const step = steps[event.key]
+  if (!player || !Array.isArray(step)) return
+  event.preventDefault()
+  if (Date.now()-lastMove<90) return
+  lastMove = Date.now()
+  act('move',{x:player.x+step[0]*3,y:player.y+step[1]*3})
+})

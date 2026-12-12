@@ -27,7 +27,7 @@
   <aside>
     <div class="profile">
       <i id="portrait"></i>
-      <div><strong id="me">农场主</strong><small id="online">连接中</small></div>
+      <div><button id="me" title="修改昵称或切换农场">农场主</button><small id="online">连接中</small></div>
       <b class="money"><i data-art="14"></i><span id="coins">0</span></b>
     </div>
     <section class="card">
@@ -50,5 +50,15 @@
 <input readonly aria-label="房间链接"><button id="copy">复制链接</button>
 <button id="close">关闭</button></dialog>
 <dialog id="activity"><h2></h2><i class="ranch"></i><p></p><small></small><button id="perform"></button> <button id="back">返回</button></dialog>
+<dialog id="settings">
+  <h2>我的农场</h2>
+  <p>昵称</p>
+  <form><input aria-label="昵称" maxlength="8" required><button>保存</button></form>
+  <p id="feedback" role="status"></p>
+  <p>最近访问的农场</p>
+  <div id="recent"></div>
+  <button id="create">新建农场</button> <button id="leave">返回</button>
+  <p><small>存档保存在服务器，浏览器记住最近 8 个链接。请收藏重要的房间链接。点草地或用方向键、WASD 移动。</small></p>
+</dialog>
 </body>
 </html>

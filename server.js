@@ -48,6 +48,7 @@ export function createFarmServer(filename) {
     }
     const token = randomUUID()
     const player = { slot, name:['小麦','青禾','阿蓝','桃子'][slot], x:29+slot*14, y:40 }
+    while ([...room.clients].some(c => c.player.name === player.name)) player.name += '2'
     const client = { id, player, room, res, last:0 }
     sessions.set(token, client)
     room.clients.add(client)
@@ -83,7 +84,15 @@ export function createFarmServer(filename) {
       return res.writeHead(400).end('请求无效')
     }
     const { action, x, y, text } = data
-    if (action === 'move' && Number.isFinite(x) && Number.isFinite(y)) {
+    if (action === 'rename') {
+      const name = typeof text === 'string' ? text.trim() : ''
+      if (!/^[\p{L}\p{N}_-]{1,8}$/u.test(name)) return res.writeHead(400).end('请输入 1 至 8 个文字、数字、横线或下划线')
+      if ([...room.clients].some(c => c !== client && c.player.name === name)) {
+        return res.writeHead(409).end('这个名字已被使用')
+      }
+      player.name = name
+      syncPlayers(room)
+    } else if (action === 'move' && Number.isFinite(x) && Number.isFinite(y)) {
       player.x = Math.min(85, Math.max(15, x))
       player.y = Math.min(86, Math.max(36, y))
       syncPlayers(room)

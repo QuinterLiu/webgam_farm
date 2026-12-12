@@ -138,3 +138,14 @@ dialog::backdrop {background:#28241199}
   #lake {top:10%;left:54%}
   .spot i {width:10cqw}
 }
+#me {font-size:16px;max-width:8em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:none;border:0;box-shadow:none;padding:0;text-decoration:underline dotted;text-underline-offset:4px}
+#me::after {content:' ▾';font-size:12px}
+.profile div {min-width:0}
+#me {max-width:100%}
+#recent {display:grid;gap:6px;margin-bottom:14px;max-height:25svh;overflow:auto}
+#recent a {color:#59361d;background:#ffdf94;border-radius:7px;padding:6px 12px;font-family:monospace}
+#feedback {color:#9c3426}
+#people div {width:10cqw}
+#people span {position:relative;left:50%;translate:-50%;margin:0;max-width:25cqw;overflow:hidden;text-overflow:ellipsis}
+#people div.overlap {opacity:.45}
+@media(max-width:600px){#people div {width:12cqw}}
