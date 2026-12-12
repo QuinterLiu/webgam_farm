@@ -1,5 +1,5 @@
 import { createServer } from 'node:http'
-import { randomUUID } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import { mkdirSync, readFileSync } from 'node:fs'
 import { DatabaseSync } from 'node:sqlite'
 import { newFarm, apply, ranchDefaults } from './farm.js'
@@ -8,7 +8,9 @@ const types = { html:'text/html', css:'text/css', js:'text/javascript', png:'ima
 const files = new Map()
 for (const name of ['index.html','app.js','style.css','rules.js','sprites.png','soil.png','lake.png','ranch.png','summer.png','autumn.png','winter.png']) {
   const path = new URL('./public/' + name, import.meta.url)
-  files.set('/' + name, { type:types[name.split('.').pop()], data:readFileSync(path) })
+  const data = readFileSync(path)
+  const etag = '"' + createHash('sha256').update(data).digest('hex') + '"'
+  files.set('/' + name, { type:types[name.split('.').pop()], data, etag })
 }
 
 export function createFarmServer(filename) {
@@ -135,7 +137,8 @@ export function createFarmServer(filename) {
   const server = createServer((req,res) => {
     res.setHeader('Content-Security-Policy', "default-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'self'")
     res.setHeader('Referrer-Policy','no-referrer')
-    const url = new URL(req.url, 'http://localhost')
+    const url = URL.parse(req.url, 'http://localhost')
+    if (!url) return res.writeHead(400).end()
     if (req.method === 'POST' && url.pathname === '/action') {
       command(req,res).catch(error => {
         console.error(error)
@@ -146,7 +149,10 @@ export function createFarmServer(filename) {
     if (req.method === 'GET' && url.pathname === '/events') return connect(url.searchParams.get('room'), res)
     const file = files.get(url.pathname === '/' ? '/index.html' : url.pathname)
     if (!file || req.method !== 'GET') return res.writeHead(404).end()
-    res.writeHead(200, {'Content-Type':file.type, 'Cache-Control':'no-cache'}).end(file.data)
+    res.setHeader('ETag',file.etag)
+    res.setHeader('Cache-Control','no-cache')
+    if (req.headers['if-none-match'] === file.etag) return res.writeHead(304).end()
+    res.writeHead(200, {'Content-Type':file.type}).end(file.data)
   })
   const timer = setInterval(() => {
     for (const {res} of sessions.values()) res.write(': ping\n\n')
@@ -159,7 +165,8 @@ export function createFarmServer(filename) {
 }
 
 if (import.meta.main) {
-  mkdirSync('data', {recursive:true})
+  const directory = process.env.FARM_DATA || 'data'
+  mkdirSync(directory, {recursive:true})
   const port = Number(process.env.PORT || 3000)
-  createFarmServer('data/farms.sqlite').listen(port, '0.0.0.0', () => console.log('湖畔小筑已启动', port))
+  createFarmServer(directory+'/farms.sqlite').listen(port, '0.0.0.0', () => console.log('湖畔小筑已启动', port))
 }

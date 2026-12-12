@@ -97,3 +97,18 @@ test('升级前的农场保留库存并补齐新功能默认值', async t => {
   close()
   rmSync(dir,{recursive:true})
 })
+
+test('浏览器重用未变更的场景图，存档不可由网页下载', async t => {
+  const {base} = await start(t)
+  for (const scene of ['lake','summer','autumn','winter']) {
+    const url = base+'/'+scene+'.png'
+    const image = await fetch(url)
+    assert.equal(image.headers.get('content-type'),'image/png')
+    const bytes = new DataView(await image.arrayBuffer())
+    assert.equal(bytes.getUint32(16),1254)
+    assert.equal(bytes.getUint32(20),1254)
+    const cached = await fetch(url,{headers:{'If-None-Match':image.headers.get('etag')}})
+    assert.equal(cached.status,304)
+  }
+  assert.equal((await fetch(base+'/data/farms.sqlite')).status,404)
+})
