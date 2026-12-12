@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
+import { setTimeout as delay } from 'node:timers/promises'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { createFarmServer } from '../server.js'
@@ -33,7 +34,7 @@ async function start(t, file = ':memory:') {
     }
     const {token, farm} = await read('welcome')
     const act = data => fetch(base+'/action',{method:'POST',headers:{'x-session':token},body:JSON.stringify(data)})
-    return {farm, read, act}
+    return {farm, read, act, disconnect:()=>reader.cancel()}
   }
   return {join, close, base}
 }
@@ -142,4 +143,113 @@ test('两个玩家同时选择不同剧情分支，只有一次结算', {timeout
     assert.equal(farm.coins,38)
     assert.deepEqual(farm.main,[outcomes.findIndex(r=>r.status===204)])
   }
+})
+
+// Retry only a request explicitly refused by the 30 ms action throttle.
+// Wait for SSE snapshots rather than estimating travel and combat durations.
+async function command(client, data, status=204) {
+  let res=await client.act(data)
+  if (res.status===429) {
+    await res.text()
+    await delay(40)
+    res=await client.act(data)
+  }
+  assert.equal(res.status,status,await res.text())
+}
+
+async function nextCave(client, match=()=>true) {
+  while (true) {
+    const {cave}=await client.read('cave')
+    if (match(cave)) return cave
+  }
+}
+
+const toCamp={action:'travel',zone:'mine'}
+
+test('矿洞入口核验所在地图、升降梯和层号，离线移除队员，空队回营', {timeout:6000},async t=>{
+  const {join}=await start(t)
+  const a=await join(), b=await join()
+  const enter={action:'mine',op:'enter',id:0,level:1}
+  await command(a,enter,409)
+  await command(a,toCamp)
+  const camp=await nextCave(a)
+  assert.equal(camp.level,0)
+  await command(a,{...enter,id:camp.id,level:6},409)
+  await command(a,{...enter,id:camp.id})
+  const first=await nextCave(a)
+  assert.equal(first.level,1)
+  await command(b,toCamp)
+  const seen=await nextCave(b)
+  assert.deepEqual(seen.rocks,first.rocks)
+  const aim={action:'mine',op:'aim',target:first.rocks[0].id,id:first.id}
+  await command(b,aim,409) // observing from camp
+  await command(b,{...enter,id:seen.id})
+  await command(b,{...aim,id:camp.id},409)
+  for (const client of [a,b]) {
+    const team=await nextCave(client,c=>c.heroes.length===2)
+    assert.equal(team.id,first.id)
+    assert.deepEqual(team.heroes.map(h=>h.slot),[0,1])
+    assert.ok(team.heroes.every(h=>!h.aim))
+  }
+  await b.disconnect()
+  const solo=await nextCave(a,c=>c.heroes.length===1)
+  assert.equal(solo.heroes[0].slot,0)
+  await command(a,{action:'mine',op:'leave',id:solo.id})
+  const done=await nextCave(a,c=>!c.level)
+  assert.equal(done.summary.result,'leave')
+  assert.notEqual(done.id,first.id)
+  await command(a,{...enter,id:first.id},409)
+})
+
+test('双人同矿同敌只结算一次，农场伙伴同步掉落，重启保留所得并隔离房间', {timeout:15000},async t=>{
+  const dir=mkdtempSync(tmpdir()+'/farm-mine-')
+  t.after(()=>rmSync(dir,{recursive:true}))
+  const file=dir+'/test.db'
+  const {join,close}=await start(t,file)
+  const a=await join(), b=await join(), farmer=await join()
+  const miners=[a,b]
+  for (const client of miners) {
+    await command(client,toCamp)
+    const camp=await nextCave(client)
+    await command(client,{action:'mine',op:'enter',id:camp.id,level:1})
+  }
+  const team=await nextCave(a,c=>c.heroes.length===2)
+  const rock=team.rocks.find(r=>r.kind===1)
+  const enemy=team.enemies.find(e=>e.kind===1)
+  const aim=target=>({action:'mine',op:'aim',target,id:team.id})
+  const together=target=>Promise.all(miners.map(client=>command(client,aim(target))))
+  async function sharedPickup() {
+    const [host,guest,atHome]=await Promise.all([a,b,farmer].map(c=>c.read('farm')))
+    assert.equal(host.action,'mine')
+    assert.deepEqual(guest,host)
+    assert.deepEqual(atHome,host)
+    const [mine,other]=await Promise.all(miners.map(c=>nextCave(c)))
+    assert.deepEqual(other,mine)
+    assert.equal(mine.events.filter(e=>e.type==='loot').length,1)
+    return {farm:host.farm,cave:mine}
+  }
+  await together(rock.id)
+  const mined=await sharedPickup()
+  assert.equal(mined.farm.mine.rocks,1)
+  assert.equal(mined.farm.bag.ore,(a.farm.bag.ore??0)+2)
+  assert.equal(mined.cave.rocks.some(r=>r.id===rock.id),false)
+  await command(a,aim(rock.id),409)
+  await together(enemy.id)
+  const won=await sharedPickup()
+  assert.equal(won.farm.mine.slain,1)
+  assert.equal(won.farm.coins,a.farm.coins+5)
+  assert.equal(won.farm.version,a.farm.version+2)
+  assert.equal(won.cave.enemies.some(e=>e.id===enemy.id),false)
+  await command(b,aim(enemy.id),409)
+  const other=await join('different123')
+  assert.deepEqual(other.farm.mine,a.farm.mine)
+  assert.deepEqual(other.farm.bag,a.farm.bag)
+  await command(other,toCamp)
+  assert.equal((await nextCave(other)).level,0)
+  close()
+  const second=await start(t,file)
+  const rejoined=await second.join()
+  assert.deepEqual(rejoined.farm,won.farm)
+  await command(rejoined,toCamp)
+  assert.equal((await nextCave(rejoined)).level,0)
 })
