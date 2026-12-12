@@ -1,3 +1,5 @@
+import { setupWorld } from './world.js'
+import { locations } from './time.js'
 import { crops, order, reward, stage, seasons, marketPrice } from './rules.js'
 
 const $ = selector => document.querySelector(selector)
@@ -50,7 +52,11 @@ async function act(action, fields = {}) {
     if (!response.ok) {
       const message = await response.text()
       if (action === 'rename' && $('#settings').open) $('#feedback').textContent = message
-      else notice(message)
+      else {
+        const error = $('dialog[open] .error')
+        if (error) error.textContent = message
+        else notice(message)
+      }
     }
     return response.ok
   } catch {
@@ -129,7 +135,7 @@ function render(data) {
   const year = Math.floor(farm.round / seasons.length)+1
   const market = season.crop===null ? '冬藏 · 平价' : crops[season.crop].name+' 售价 +50%'
   $('#season').textContent = '第 '+year+' 年 · '+season.name+'　'+market
-  $('#scene').style.backgroundImage = 'url('+season.image+'.png)'
+  world.update(data)
   const need = order(farm.round)
   farm.stock.forEach((n,i) => {
     const goal = $('#order').children[i]
@@ -147,6 +153,9 @@ function render(data) {
 }
 setInterval(drawPlots,250)
 
+const world = setupWorld({
+  getFarm:()=>farm, now:()=>Date.now()+offset, getSlot:()=>slot, act, log, notice
+})
 const stream = new EventSource('/events?room='+room)
 function on(event,fn) {
   stream.addEventListener(event, e => fn(JSON.parse(e.data)))
@@ -159,7 +168,7 @@ on('welcome',data => {
   const name = localStorage.getItem('nickname')
   if (name) act('rename',{text:name})
   render(data)
-  notice('点击成熟作物收获，点击空地播种')
+  notice(farm.main.length ? '欢迎回到湖畔' : '去汀铃镇找邮差，或点手记查看线索')
 })
 on('farm',data => {
   const old = farm
@@ -175,10 +184,14 @@ on('farm',data => {
   else if (change>0) notice('金币 +'+change)
   else if (data.action === 'plant' && !farm.sprinkler) notice('再点一次浇水')
 })
+on('vote',world.vote)
 on('players',list => {
   players = list
   $('#online').textContent = list.length+' / 4 在线'
-  $('#me').textContent = list.find(p=>p.slot===slot).name
+  const me = list.find(p=>p.slot===slot)
+  $('#me').textContent = me.name
+  world.enter(me.zone)
+  $('#zones').textContent = list.length>1 ? [...new Set(list.map(p=>locations[p.zone]))].join(' · ') : ''
   for (const node of [...$('#people').children]) {
     if (!list.some(p=>p.slot===+node.dataset.slot)) node.remove()
   }
@@ -193,7 +206,8 @@ on('players',list => {
     node.firstChild.textContent = p.name+(p.slot===slot?' · 我':'')
     node.style.left = p.x+'%'
     node.style.top = p.y+'%'
-    node.classList.toggle("overlap", p.y>43)
+    node.hidden = p.zone!==me.zone
+    node.classList.toggle('overlap', p.zone==='farm' && p.y>43)
   }
 })
 on('chat',({slot,text}) => {
@@ -286,15 +300,15 @@ function updateActivity() {
       waiting:[0,'浮漂轻轻摇动，先别收竿…'],
       bite:[0,'上钩了！现在收竿！'],
       lost:[0,'鱼溜走了，再试一次吧'],
-      gold:[2,'钓到锦鲤！金币 +24'],
-      blue:[1,'钓到蓝鲫！金币 +6']
+      gold:[2,'锦鲤！湖鱼 +1，金币 +24'],
+      blue:[1,'蓝鲫！湖鱼 +1，金币 +6']
     }[fishing]
     const active = fishing==='waiting' || fishing==='bite'
     panel('湖心垂钓',icon,message,'全队鱼获　蓝鲫 × '+farm.catches[0]+'　锦鲤 × '+farm.catches[1],
       active?'收竿':'抛竿',active?'reel':'cast')
   } else if (current === 'coop') {
-    panel('小鸡的家', eggs?4:seconds?3:5, eggs?'鸡蛋可以收取啦！':seconds?'还有 '+seconds+' 秒产蛋':'喂一根玉米，30 秒后收蛋赚 45 金币',
-      '玉米库存 × '+farm.stock[2]+'　累计收蛋 '+farm.nests+' 窝', eggs?'收蛋出售':seconds?'产蛋中':'喂食', eggs?'eggs':'feed', !!seconds || (!eggs && !farm.stock[2]))
+    panel('小鸡的家', eggs?4:seconds?3:5, eggs?'鸡蛋可以收取啦！':seconds?'还有 '+seconds+' 秒产蛋':'喂一根玉米，30 秒后得 45 金和一枚蛋',
+      '玉米库存 × '+farm.stock[2]+'　累计收蛋 '+farm.nests+' 窝', eggs?'收蛋':seconds?'产蛋中':'喂食', eggs?'eggs':'feed', !!seconds || (!eggs && !farm.stock[2]))
   } else if (current === 'shop') {
     panel('自动喷灌器',6,'全场自动浇水，购买后永久生效','共享余额 '+farm.coins+' 金币',farm.sprinkler?'已开启':'购买 · 120 金','upgrade',farm.sprinkler || farm.coins<120)
   } else if (current === 'chest') {
@@ -348,6 +362,7 @@ window.addEventListener('keydown',event => {
   if (event.target.matches('input') || $('dialog[open]') || event.ctrlKey || event.metaKey || event.altKey) return
   const player = players.find(p=>p.slot===slot)
   const step = steps[event.key]
+  if (player && (event.key==='e' || event.key==='E')) return world.interact(player)
   if (!player || !Array.isArray(step)) return
   event.preventDefault()
   if (Date.now()-lastMove<90) return

@@ -1,0 +1,308 @@
+import { chapters, endings, npcs } from './story.js'
+import { locations, periods, starts } from './time.js'
+import { available, ending, hearts } from './adventure.js'
+import { count, items } from './items.js'
+import { localIcon } from './atlas.js'
+import { itemIcon } from './bag.js'
+
+function add(parent,tag,text,style) {
+  const el = document.createElement(tag)
+  if (text) el.textContent = text
+  if (style) el.className = style
+  parent.append(el)
+  return el
+}
+function button(parent,label,click,style) {
+  const btn = add(parent,'button',label,style)
+  btn.onclick = click
+  return btn
+}
+function title(dialog,text) {
+  dialog.replaceChildren()
+  const row = add(dialog,'h2',text)
+  button(row,'返回',()=>dialog.close(),'dismiss')
+}
+function show(dialog) {
+  if (!dialog.open) dialog.showModal()
+  dialog.scrollTop = 0
+}
+function at(npc,period) {
+  const place = npc.places[period]
+  if (place!=='home') return locations[place]
+  for (let i=1;i<4;i++) {
+    const later = (period+i)%4
+    if (npc.places[later]!=='home') return '休息中 · '+periods[later]+'在'+locations[npc.places[later]]
+  }
+}
+
+export function setupJournal({getFarm,getClock,bag,visit,wait,act,notice}) {
+  const book = document.querySelector('#book')
+  const talk = document.querySelector('#talk')
+  const roster = document.querySelector('#roster')
+  const task = document.querySelector('#quest-card')
+  let zone, revision, tab='main', person=0, view, reply, pending=false
+
+  function requireItems(parent,quest) {
+    const row = add(parent,'div','','needs')
+    if (quest.period!==undefined) {
+      const btn = button(row,periods[quest.period]+'交付',wait)
+      btn.classList.toggle('lack',quest.period!==getClock().period)
+    }
+    for (const [id,n] of Object.entries(quest.need)) {
+      const owned = count(getFarm(),id)
+      const btn = button(row,items[id].name+' '+owned+'/'+n,()=>bag.open(items[id].ingredients?'craft':'bag',id))
+      btn.prepend(itemIcon(id))
+      btn.classList.toggle('lack',owned<n)
+    }
+  }
+
+  function locate(parent,i) {
+    const npc = npcs[i]
+    const where = npc.places[getClock().period]
+    if (where==='home') {
+      button(parent,'等候 · '+at(npc,getClock().period),wait,'go')
+    } else if (zone===where) {
+      button(parent,'与'+npc.name+'交谈',()=>{
+        book.close()
+        document.querySelector('.local[data-npc="'+i+'"]')?.click()
+      },'go')
+    } else {
+      button(parent,'前往'+locations[where]+' · '+npc.name,()=>{
+        book.close()
+        visit(where)
+      },'go')
+    }
+  }
+
+  function main(parent,full) {
+    const f = getFarm()
+    const index = f.main.length
+    const quest = chapters[index]
+    add(parent,'h2','雾里第七声').append(add(document.createDocumentFragment(),'small', index+' / '+chapters.length))
+    if (!quest) {
+      const result = ending(f)
+      add(parent,'h3',result.title)
+      if (full) {
+        const cover = add(parent,'div','','story-cover '+(result===endings[0]?'tower':'bells'))
+        cover.setAttribute('role','img')
+        cover.setAttribute('aria-label',result.title)
+        add(parent,'p',result.text)
+      } else button(parent,'回看结局',()=>open('main'))
+      return
+    }
+    add(parent,'h3','第 '+(index+1)+' 章 · '+quest.title)
+    if (full) {
+      add(parent,'p',index===0 ? '末班船停了七年，今早有人把农场的门牌写在了一封旧信上。先去找邮差。' :
+        '上一幕　'+chapters[index-1].choices[f.main[index-1]].reply)
+      add(parent,'p','线索人物 · '+npcs[quest.npc].name+'　'+at(npcs[quest.npc],getClock().period))
+    }
+    requireItems(parent,quest)
+    locate(parent,quest.npc)
+    if (full) add(parent,'small','全队共享选择。每一章的回答都会影响镇民最后的决定，平票时以最后一章为准。点材料可查来源与配方。')
+  }
+
+  function rosterList(parent) {
+    const list = add(parent,'div','','faces')
+    for (const [i,npc] of npcs.entries()) {
+      const btn = button(list,npc.name,()=>open('friends',i))
+      btn.prepend(localIcon(i))
+      const f = getFarm().friends[i]
+      add(btn,'small','♥ '+f.bond)
+      btn.classList.toggle('here',zone===npc.places[getClock().period])
+      btn.title = at(npc,getClock().period)
+      if (book.open && tab==='friends' && parent!==roster) btn.setAttribute('aria-pressed',person===i)
+    }
+  }
+
+  function profile() {
+    const npc = npcs[person], friend = getFarm().friends[person]
+    const line = add(book,'div','','bio')
+    line.append(localIcon(person))
+    const info = add(line,'div')
+    add(info,'h3',npc.name+' · '+npc.role+'　♥ '+friend.bond)
+    add(info,'p',npc.bio)
+    add(info,'small','偏爱'+items[npc.favorite].name+'　每天问候和赠礼各一次')
+    const schedule = add(book,'div','','schedule')
+    for (const [p,place] of npc.places.entries()) {
+      const row = add(schedule,'div',periods[p]+' '+starts[p]+'时')
+      add(row,'b',locations[place] || '在家')
+      if (getClock().period===p) row.className = 'here'
+    }
+    const path = friend.path.length
+    if (path<npc.arc.length) {
+      const quest = npc.arc[path]
+      add(book,'b','羁绊 '+(path+1)+'/3 · '+quest.title+'　需要 ♥ '+hearts[path])
+      requireItems(book,quest)
+    } else add(book,'p','三幕故事均已完成，可以在回忆中重读。')
+    locate(book,person)
+    rosterList(book)
+  }
+
+  function history() {
+    const f = getFarm()
+    function list(scenes,path,who) {
+      if (!path.length) return
+      add(book,'h3',who)
+      path.forEach((choice,i)=>{
+        const quest = scenes[i]
+        const detail = add(book,'details')
+        add(detail,'summary',quest.title+' · '+npcs[quest.npc].name)
+        for (const text of quest.lines) add(detail,'p',text)
+        add(detail,'b','你们选择了「'+quest.choices[choice].label+'」')
+        add(detail,'p',quest.choices[choice].reply)
+      })
+    }
+    if (!f.main.length && !f.friends.some(fr=>fr.path.length)) add(book,'p','还没有回忆。完成故事后，可以在这里重读对话与选择。')
+    list(chapters,f.main,'雾里第七声')
+    f.friends.forEach((fr,i)=>list(npcs[i].arc,fr.path,npcs[i].name))
+  }
+
+  function open(page='main',i=person) {
+    tab=page
+    person=i
+    title(book,'汀铃镇手记')
+    const tabs = add(book,'div','','tabs')
+    for (const [key,label] of [['main','主线'],['friends','居民'],['history','回忆']]) {
+      button(tabs,label,()=>open(key)).setAttribute('aria-pressed',tab===key)
+    }
+    if (tab==='main') main(book,true)
+    if (tab==='friends') profile()
+    if (tab==='history') history()
+    show(book)
+  }
+
+  function meet(i) {
+    const npc = npcs[i]
+    if (npc.places[getClock().period]!==zone) return notice('居民已离开，打开手记查看行程')
+    view = {i,mode:'hello'}
+    reply = ''
+    drawTalk()
+    show(talk)
+  }
+  async function interact(action,fields) {
+    if (pending) return
+    pending=true
+    try {
+      return await act(action,fields)
+    } finally { pending=false }
+  }
+  function drawTalk() {
+    const {i,mode} = view
+    const npc=npcs[i], f=getFarm(), friend=f.friends[i]
+    const clock=getClock()
+    title(talk,npc.role+' · '+npc.name)
+    const line=add(talk,'div','','bio')
+    line.append(localIcon(i))
+    const info=add(line,'div')
+    add(info,'b',npc.name+'　♥ '+friend.bond)
+    if (mode==='result') {
+      add(info,'p',reply)
+      add(talk,'p',view.reward,'gains')
+      button(talk,ending(f) && view.final?'查看结局':'翻开手记',()=>{talk.close();open(view.kind==='main'?'main':'friends',i)},'go')
+    } else if (npc.places[clock.period]!==zone) {
+      add(info,'p','我得出发了。我们下次再聊！')
+      button(talk,'查看行程',()=>{talk.close();open('friends',i)})
+    } else if (mode==='quest') {
+      const {kind,index,page} = view
+      const quest = kind==='main' ? chapters[index] : npc.arc[index]
+      const path = kind==='main' ? f.main : friend.path
+      if (path.length!==index) {
+        add(info,'p','伙伴已经完成这段故事。')
+        button(talk,'看看他们的选择',()=>{talk.close();open('history')})
+        return
+      }
+      add(info,'small',quest.title+'　'+(page+1)+' / '+quest.lines.length)
+      add(info,'p',quest.lines[page])
+      if (page===0 && kind==='main' && [0,10].includes(index)) {
+        add(talk,'div','','story-cover '+(index===0?'town':'pier'))
+      }
+      if (page<quest.lines.length-1) {
+        button(talk,'继续 ›',()=>{view.page++;drawTalk()},'go next')
+      } else {
+        requireItems(talk,quest)
+        const ok = available(f,quest,clock)
+        add(talk,'small',ok?'全队将保留这次决定，选择后提交所需物品。':'尚未符合交付条件。点上方物品查看来源。')
+        quest.choices.forEach(({label,reply:answer},choice)=>{
+          const btn=button(talk,label,async()=>{
+            const original=view
+            if (!(await interact('quest',{npc:i,kind,index,choice})) || view!==original) return
+            const loot=Object.entries(quest.reward).map(([id,n])=>items[id].name+' ×'+n)
+            view={mode:'result',i,kind,final:kind==='main' && index===chapters.length-1,
+              reward:['金币 +'+quest.coins,'好感 +1',...loot].join('　')}
+            reply=answer
+            drawTalk()
+          },'go choice')
+          btn.disabled=!ok
+        })
+      }
+      if (page) button(talk,'‹ 上一页',()=>{view.page--;drawTalk()},'minor')
+    } else {
+      const lines = npc.lines[clock.period]
+      add(info,'p',reply || lines[(clock.day-1)%lines.length])
+      if (mode==='gift') {
+        add(talk,'p','偏爱'+items[npc.favorite].name+' · 选择一件送出')
+        const grid=add(talk,'div','','gifts')
+        for (const [id,item] of Object.entries(items)) {
+          const n=count(f,id)
+          if (!n) continue
+          const btn=button(grid,item.name+' ×'+n,async()=>{
+            if (!await interact('gift',{npc:i,id})) return
+            reply = npc.favorite===id ? '你怎么知道我一直惦记着'+item.name+'？谢谢你！' : '给我的？谢谢，我会好好收着。'
+            view.mode='hello'
+            drawTalk()
+          })
+          btn.prepend(itemIcon(id))
+          if (id===npc.favorite) btn.className='here'
+        }
+        if (!grid.childElementCount) add(grid,'p','背包空了，先去收集一些物品吧。')
+        button(talk,'再想想',()=>{view.mode='hello';drawTalk()},'minor')
+      } else {
+        const bar = add(talk,'div','','tabs')
+        const spoken = friend.spoken===clock.day
+        const given = friend.given===clock.day
+        button(bar,spoken?'已问候':'问候 +1',async()=>{
+          if (await interact('talk',{npc:i})) {
+            reply=lines[clock.day%lines.length]
+            drawTalk()
+          }
+        }).disabled=spoken
+        button(bar,given?'已赠礼':'赠礼',()=>{view.mode='gift';drawTalk()}).disabled=given
+        button(bar,'行程',()=>{talk.close();open('friends',i)})
+        function start(kind,index) {
+          view={i,mode:'quest',kind,index,page:0}
+          drawTalk()
+        }
+        const current=chapters[f.main.length]
+        if (current?.npc===i) button(talk,'主线 · '+current.title,()=>start('main',f.main.length),'go story')
+        const n=friend.path.length
+        if (npc.arc[n]) {
+          const locked=friend.bond<hearts[n]
+          button(talk,'羁绊 · '+npc.arc[n].title+(locked?'　需要 ♥ '+hearts[n]:''),()=>start('arc',n),'go arc').disabled=locked
+        }
+      }
+    }
+    add(talk,'small','','error')
+  }
+
+  function refresh(place) {
+    zone=place
+    const f=getFarm()
+    const key=[zone,getClock().cycle,f.version].join('/')
+    if (key===revision) return
+    revision=key
+    task.replaceChildren()
+    roster.replaceChildren()
+    if (zone!=='farm') {
+      main(task,false)
+      add(roster,'h2','镇民行程')
+      rosterList(roster)
+    }
+    if (book.open) open(tab)
+    if (talk.open) drawTalk()
+  }
+  function leave() {
+    talk.close()
+    book.close()
+  }
+  return {open,meet,refresh,leave}
+}

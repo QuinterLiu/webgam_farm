@@ -5,19 +5,38 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>湖畔小筑 · 好友农场</title>
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="world.css">
+<link rel="stylesheet" href="chimes.css">
+<link rel="stylesheet" href="bag.css">
 <script type="module" src="app.js"></script>
 </head>
 <body>
-<main>
+<main data-zone="farm">
+  <nav id="worldbar" aria-label="地图和工具">
+    <div id="travel">
+      <button data-zone="farm">农场</button>
+      <button data-zone="town">汀铃镇</button>
+      <button data-zone="woods">松影林</button>
+      <button data-zone="pier">归帆埠</button>
+    </div>
+    <button id="clock" title="查看日程、等候与休息">清晨 06:00</button>
+    <div id="tools">
+      <button id="journal">手记</button>
+      <button data-bag="bag">背包</button>
+      <button data-bag="craft">制作</button>
+      <button data-bag="shop">商铺</button>
+    </div>
+  </nav>
   <section id="scene" aria-label="湖畔农场">
     <header>
-      <h1><i data-art="15"></i>湖畔小筑</h1>
+      <h1><i data-art="15"></i><span>湖畔小筑</span></h1>
       <button id="invite">＋ 邀请好友</button>
     </header>
     <button class="spot" id="lake"><i class="ranch r0"></i><span>钓鱼</span></button>
     <button class="spot" id="coop"><i class="ranch r3"></i><span>鸡舍</span></button>
     <button class="spot" id="shop"><i class="ranch r6"></i><span>喷灌</span></button>
     <button class="spot" id="chest"><i class="ranch r7"></i><span>成就</span></button>
+    <div id="explore"></div>
     <div id="field"></div>
     <div id="people"></div>
     <i id="hen" data-art="15"></i>
@@ -40,13 +59,16 @@
       <h2>共享仓库 <small id="picked"></small></h2>
       <div id="stock"></div>
     </section>
+    <section id="quest-card" class="card"></section>
+    <section id="roster" class="card"></section>
     <section id="social">
-      <h2>农场闲聊</h2>
+      <h2>伙伴闲聊 <small id="zones"></small></h2>
       <div id="chat" role="log"><p>选种后点空地播种，再点一次浇水。成熟后点击收获。</p></div>
       <form><input aria-label="聊天内容" maxlength="40" placeholder="和伙伴说点什么…" autocomplete="off" required><button>发送</button></form>
     </section>
   </aside>
 </main>
+<div id="vote" hidden></div>
 <dialog><h2>邀请好友</h2><p>分享链接，最多四人共同经营。持有链接的人都能操作农场。</p>
 <input readonly aria-label="房间链接"><button id="copy">复制链接</button>
 <button id="close">关闭</button></dialog>
@@ -61,5 +83,13 @@
   <button id="create">新建农场</button> <button id="leave">返回</button>
   <p><small>存档保存在服务器，浏览器记住最近 8 个链接。请收藏重要的房间链接。点草地或用方向键、WASD 移动。</small></p>
 </dialog>
+<dialog id="almanac">
+  <h2>湖畔时刻表 <button class="dismiss">返回</button></h2>
+  <p id="time-detail"></p>
+  <div id="skip"></div>
+  <small>清晨 6 点更新问候和赠礼。在线伙伴须在 30 秒内选择同一时段。等待只推进作息，作物与料理按现实时间计时。</small>
+</dialog>
+<dialog id="book" aria-label="汀铃镇手记"></dialog>
+<dialog id="talk" aria-label="居民对话"></dialog>
 </body>
 </html>

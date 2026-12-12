@@ -4,12 +4,14 @@ import { mkdirSync, readFileSync } from 'node:fs'
 import { DatabaseSync } from 'node:sqlite'
 import { newFarm, apply, ranchDefaults } from './farm.js'
 
+import { applyChimes } from './public/chimes.js'
 import { change } from './public/items.js'
 import { advance, locations, clockAt } from './public/time.js'
 
 const types = { html:'text/html', css:'text/css', js:'text/javascript', png:'image/png' }
 const files = new Map()
 const assets = [
+  'world.css','world.js','journal.js','chimes.js','chimes.css',
   'index.html','app.js','time.js','style.css','rules.js','adventure.js','story.js','items.js',
   'atlas.js','bag.js','bag.css','goods.png','crafts.png','locals.png',
   'sprites.png','soil.png','lake.png','ranch.png','summer.png','autumn.png','winter.png',
@@ -129,7 +131,12 @@ export function createFarmServer(filename) {
           send(client.res, 'cast', { wait:client.bite-now })
           return res.writeHead(204).end()
         }
-        if (action === 'rest') {
+        if (action === 'chimes') {
+          if (player.zone !== 'town') throw Error('请先前往汀铃镇钟楼')
+          farm = structuredClone(room.farm)
+          applyChimes(farm,data,clockAt(farm,now))
+          farm.version++
+        } else if (action === 'rest') {
           const { target, cycle } = data
           if (!Number.isInteger(target) || target<0 || target>3 || cycle!==clockAt(room.farm,now).cycle) {
             throw Error('当前时段已更新，请重新选择')
