@@ -111,7 +111,7 @@ function drawPlots() {
     const key = [state,plot?.crop,left].join('-')
     if (key === tile.dataset.key) return
     tile.dataset.key = key
-    tile.className = state
+    tile.className = state+(tile.classList.contains('guide-target')?' guide-target':'')
     const label = {plant:'播种',water:'浇水',grow:left+'秒',harvest:'收获'}[state]
     tile.title = (plot ? crops[plot.crop].name+' · ' : '')+label
     tile.setAttribute('aria-label', (i+1)+'号地 '+tile.title)
@@ -175,7 +175,7 @@ on('welcome',data => {
   const name = localStorage.getItem('nickname')
   if (name) act('rename',{text:name})
   render(data)
-  notice(farm.main.length ? '欢迎回到湖畔' : '去汀铃镇找邮差，或点手记查看线索')
+  notice(!farm.round ? '打开「成长手记」，跟着指引交付第一单' : '欢迎回到湖畔 · 成长手记里有下一步')
 })
 on('farm',data => {
   const old = farm

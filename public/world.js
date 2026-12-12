@@ -27,8 +27,8 @@ export function setupWorld(context) {
   const {getFarm, now, getSlot, act, log, notice} = context
   const getClock = ()=>clockAt(getFarm(),now())
   const bag = setupBag({...context,getClock})
-  const book = setupJournal({...context,getClock,bag,visit,wait})
   const mine = setupMine({...context,bag})
+  const book = setupJournal({...context,getClock,bag,visit,wait,mine})
   let zone = 'farm', lastCycle, lastVote, targets = [], frame = '', walk
   const almanac = $('#almanac')
   const scene = $('#scene')
@@ -158,7 +158,7 @@ export function setupWorld(context) {
       badge.textContent = '渔屋 · 抛竿'
       badge.onclick = ()=>$('#lake').click()
     }
-    const hint = button(explore,'',()=>book.open())
+    const hint = button(explore,'',()=>book.open('main'))
     hint.id = 'track'
   }
   function updateMarkers(f) {

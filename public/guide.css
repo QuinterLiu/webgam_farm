@@ -1,0 +1,77 @@
+/* Use the journal's paper, wood and leaf colours throughout the route. */
+#worldbar #journal {color:#fff9ce;background:#467541;border-color:#354823;box-shadow:inset 0 2px #98bb69,inset 0 -3px #345031,0 2px #532e1b}
+#book .tabs {display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
+#book .tabs button {white-space:nowrap}
+#guide {line-height:1.4}
+.guide-head,.guide-title,.guide-index,.goal-needs {display:flex;align-items:center;gap:10px}
+.guide-head {margin:14px 0 10px}
+.guide-head strong {font-size:18px}
+.guide-head b {font-size:14px;color:#4e6227}
+.guide-head progress {
+  flex:1;min-width:0;height:12px;border:2px solid #875226;border-radius:9px;overflow:hidden;
+  background:#e2ba78;appearance:none;color:#67933b
+}
+.guide-head progress::-webkit-progress-bar {background:#e2ba78;box-shadow:inset 0 2px #bf915f}
+.guide-head progress::-webkit-progress-value {background:linear-gradient(#a1cf62,#55872e)}
+.guide-head progress::-moz-progress-bar {background:#67933b}
+.guide-card {
+  border:2px solid #af6a30;border-radius:12px;background:#fff9df;box-shadow:0 2px #db9c53;
+  padding:14px 16px;color:#502d1b
+}
+.guide-title .goal-art {width:46px;flex:none}
+.guide-title strong,.guide-title small {display:block}
+#guide-current .guide-title small {font-size:13px;color:#497232;font-weight:bold;letter-spacing:.04em}
+.guide-title strong {font-size:20px}
+#guide-current p {line-height:1.6;font-size:15px;margin:8px 0}
+#guide-current .guide-resume {margin-left:auto;padding:5px 9px;font-size:13px}
+.goal-needs {gap:6px;flex-wrap:wrap}
+.goal-needs b {font-size:13px;border-radius:6px;background:#ffdfb3;color:#8c4120;padding:5px 9px}
+.goal-needs .met {background:#d8eab4;color:#315529}
+.goal-gain {font-size:14px;color:#46702f;font-weight:bold;margin-top:9px}
+.guide-timer {display:block;color:#785025}
+.guide-go {margin-top:10px;width:100%;font-size:16px}
+.guide-index {justify-content:space-between;margin:14px 0 8px}
+#guide .guide-index small {font-size:13px;color:#85542b}
+.guide-steps {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.guide-steps button {
+  position:relative;display:flex;align-items:center;justify-content:center;gap:6px;min-height:50px;
+  padding:6px 3px;font-size:14px;border:1px solid #b57438;border-radius:8px;
+  background:#ffe4a5;color:#643717;box-shadow:inset 0 2px #fff5c8,0 2px #bb7b3b
+}
+.guide-steps .goal-art {width:30px;flex:none}
+#guide .guide-steps small {color:#8e5728;font-size:11px;font-weight:bold;font-variant-numeric:tabular-nums}
+#guide .guide-steps .complete {background:#e3edbe;color:#44652b;border-color:#87a05a;box-shadow:inset 0 2px #fdffd7,0 2px #829555}
+#guide .guide-steps .complete small {color:#407139}
+#guide .guide-steps [aria-current] {border:2px solid #477238}
+#guide .guide-steps [aria-pressed=true] {
+  color:#fff9d3;background:#477443;box-shadow:inset 0 2px #94b855,0 2px #315430;border-color:#35572b
+}
+#guide .guide-steps [aria-pressed=true] small {color:#fff3b3}
+main .guide-target,#field button.guide-target {
+  outline:3px solid #ffec60;outline-offset:1px;box-shadow:0 0 0 5px #7a481f,0 0 14px 5px #fff595;
+  border-radius:8px
+}
+#field button.guide-target {outline-offset:-4px;box-shadow:inset 0 0 0 5px #82491c,inset 0 0 18px #ffda32}
+main .spot.guide-target,#explore .local.guide-target {background:#ffdd4c55}
+@media(max-width:580px){
+  #book .tabs {gap:4px;margin:9px 0}
+  #book .tabs button {font-size:13px;padding:6px 0;border-radius:7px}
+  .guide-card {padding:10px}
+  .guide-head {margin:11px 0 7px;gap:8px}
+  .guide-head strong,.guide-title strong {font-size:16px}
+  .guide-head b,#guide-current .guide-title small {font-size:12px}
+  .guide-title .goal-art {width:38px}
+  #guide-current p {font-size:13px;margin:6px 0}
+  #guide-current .guide-resume {font-size:12px;padding:4px 6px}
+  .goal-needs {gap:4px}
+  .goal-needs b {font-size:12px;padding:4px 5px}
+  .goal-gain {font-size:13px;margin-top:6px}
+  .guide-go {font-size:14px;margin-top:7px;padding:6px}
+  .guide-index {margin:11px 0 6px;font-size:14px}
+  #guide .guide-index small {font-size:11px}
+  .guide-steps {gap:6px}
+  .guide-steps button {flex-direction:column;gap:2px;font-size:clamp(11px,3.3vw,14px);padding:4px 0}
+  .guide-steps .goal-art {width:24px}
+  #guide .guide-steps small {position:absolute;top:3px;left:5px;font-size:10px}
+}
+@media(max-width:680px){#worldbar #tools #journal {flex:1.6}}

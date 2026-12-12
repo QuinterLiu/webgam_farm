@@ -1,3 +1,4 @@
+import { setupGuide } from './guide-ui.js'
 import { letters } from './mail.js'
 import { festivals, hasStamp } from './festivals.js'
 import { chapters, endings, npcs } from './story.js'
@@ -37,12 +38,14 @@ function at(npc,period) {
   }
 }
 
-export function setupJournal({getFarm,getClock,bag,visit,wait,act,notice}) {
+export function setupJournal({getFarm,getClock,bag,visit,wait,act,notice,now,mine}) {
   const book = document.querySelector('#book')
   const talk = document.querySelector('#talk')
   const roster = document.querySelector('#roster')
   const task = document.querySelector('#quest-card')
   let zone, revision, tab='main', person=0, view, reply, pending=false
+
+  const guide=setupGuide({book,getFarm,now,notice,visit,wait,mine,open})
 
   function requireItems(parent,quest) {
     const row = add(parent,'div','','needs')
@@ -213,15 +216,16 @@ export function setupJournal({getFarm,getClock,bag,visit,wait,act,notice}) {
     f.friends.forEach((fr,i)=>list(npcs[i].arc,fr.path,npcs[i].name))
   }
 
-  function open(page='main',i=person) {
+  function open(page='growth',i=person) {
     tab=page
     person=i
     title(book,'汀铃镇手记')
     const tabs = add(book,'div','','tabs')
-    for (const [key,label] of [['main','主线'],['friends','居民'],['festival','节会'],['history','回忆'],['mail','来信']]) {
+    for (const [key,label] of [['growth','成长'],['main','主线'],['friends','居民'],['festival','节会'],['history','回忆'],['mail','来信']]) {
       button(tabs,label,()=>open(key)).setAttribute('aria-pressed',tab===key)
     }
     if (document.querySelector('#journal').classList.contains('has-post')) tabs.lastChild.classList.add('has-post')
+    if (tab==='growth') guide.show()
     if (tab==='main') main(book,true)
     if (tab==='friends') profile()
     if (tab==='festival') festival()
@@ -347,6 +351,7 @@ export function setupJournal({getFarm,getClock,bag,visit,wait,act,notice}) {
 
   function refresh(place) {
     zone=place
+    guide.tick(place)
     const f=getFarm()
     const key=[zone,getClock().cycle,f.version].join('/')
     if (key===revision) return
@@ -360,7 +365,9 @@ export function setupJournal({getFarm,getClock,bag,visit,wait,act,notice}) {
       add(roster,'h2','镇民行程')
       rosterList(roster)
     }
-    if (book.open) {
+    if (book.open && tab==='growth') {
+      book.querySelector('.tabs').lastChild.classList.toggle('has-post',count>0)
+    } else if (book.open) {
       const scroll = book.scrollTop
       const expanded = [...book.querySelectorAll('details')].filter(d=>d.open).map(d=>d.dataset.key || d.firstChild.textContent)
       open(tab)

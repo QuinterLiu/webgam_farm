@@ -490,5 +490,5 @@ export function setupMine(context) {
     pieces.clear()
     $('#foundry').close()
   }
-  return {enter,leave,refresh,receive,keyboard}
+  return {enter,leave,refresh,receive,keyboard,showPet:stable.open,fighting:()=>!!hero}
 }
