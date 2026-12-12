@@ -1,0 +1,95 @@
+"""Render the art review board locally without serving candidate images in the game."""
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+import argparse
+import shutil
+
+args = argparse.ArgumentParser()
+args.add_argument('output', help='PNG screenshot of the review page')
+args.add_argument('--root',type=Path,default=Path('public'),help='Candidate public/ directory')
+opts = args.parse_args()
+base = 'http://review.test/'
+doc = """<!doctype html><html lang="zh-CN"><meta charset=utf-8>
+<title>湖畔小筑 · 素材复审</title>
+<style>
+*{box-sizing:border-box}
+body{font:16px "Noto Sans CJK SC";color:#53301e;margin:0;background:#ffedc0}
+header{background:#462d22;color:#ffe8a6;padding:24px 36px;display:flex;align-items:center;justify-content:space-between}
+h1{margin:0;font-size:30px} h2{margin:26px 0 12px;border-bottom:2px solid #c9a366;padding-bottom:7px}
+main{padding:0 36px 30px}
+section{display:flex;gap:10px;justify-content:space-between;flex-wrap:wrap}
+figure{display:grid;margin:0;place-items:center;gap:6px;padding:6px 0;font-weight:bold;font-size:14px}
+figure img{display:block;width:100%;height:auto}
+#characters figure{width:89px}
+#characters span{width:86px}
+#items figure{width:89px}
+#items span{width:52px}
+#seasons figure{width:270px}
+#maps figure{width:178px}
+#extras figure{width:32%}
+#extras img{max-height:164px;width:auto}
+small{color:#7e563e;font-size:15px}
+</style>
+<header><h1>湖畔小筑　/　美术复审</h1>汀铃镇　·　场景与精灵对照</header>
+<main>
+<h2>四季农场　<small>同一视角下对照昼夜的屋瓦、湖岸与田地留白</small></h2><section id=seasons></section>
+<h2>探索区　<small>广场、林地与码头的昼夜对应关系</small></h2><section id=maps></section>
+<h2>十二位角色　<small>首版四位农夫与重绘后的八位居民按同一尺寸排列</small></h2><section id=characters></section>
+<h2>采集、手作与料理　<small>深色外轮廓、短高光与大色块</small></h2><section id=items></section>
+<h2>农场基准　<small>保留首版图集供逐件对照</small></h2><section id=extras></section>
+</main>"""
+
+def route(request):
+    path = request.request.url.removeprefix(base)
+    if not path:
+        request.fulfill(content_type='text/html',body=doc)
+    elif path.endswith(('.js','.png')) and '/' not in path and (opts.root / path).is_file():
+        request.fulfill(path=opts.root / path)
+    else:
+        request.abort()
+
+with sync_playwright() as p:
+    browser = p.chromium.launch(executable_path=shutil.which('chromium'))
+    page = browser.new_page(viewport={'width':1270,'height':840})
+    page.route('**/*',route)
+    page.goto(base)
+    page.evaluate("""async () => {
+      const {localIcon,goodsIcon} = await import('/atlas.js')
+      const {items} = await import('/items.js')
+      const {npcs} = await import('/story.js')
+      const add = (where,icon,name) => {
+        const el = document.createElement('figure')
+        el.append(icon,document.createTextNode(name))
+        document.getElementById(where).append(el)
+      }
+      const load = async file => {
+        const pic = new Image()
+        pic.src = file+'.png'
+        await pic.decode()
+        return pic
+      }
+      await Promise.all(['goods','locals','crafts','sprites'].map(load))
+      for(const light of ['','-night']) {
+        for(const [id,name] of Object.entries({lake:'春',summer:'夏',autumn:'秋',winter:'冬'})) {
+          add('seasons',await load(id+light),name+(light?'夜':'日'))
+        }
+      }
+      for(const [id,name] of Object.entries({town:'汀铃镇',woods:'松影林',pier:'归帆埠'})){
+        for(const light of ['','-night']) add('maps',await load(id+light),name+(light?' · 夜':' · 昼'))
+      }
+      const farmers = [[40,17,256,322],[363,25,242,314],[675,19,218,320],[982,19,231,320]]
+      farmers.forEach(([x,y,w,h],i)=>{
+        const el = document.createElement('span')
+        el.style.aspectRatio=1
+        el.style.background='url(sprites.png) '+(x-(h-w)/2)*100/(1254-h)+'% '+y*100/(1254-h)+'% / '+125400/h+'% auto no-repeat'
+        add('characters',el,['小麦','青禾','阿蓝','桃子'][i])
+      })
+      npcs.forEach((n,i)=>add('characters',localIcon(i),n.name))
+      Object.values(items).slice(0,24).forEach((item,i)=>add('items',goodsIcon(i),item.name))
+      for(const [id,title] of Object.entries({sprites:'农夫与作物',ranch:'湖钓与农具',soil:'干湿土块'})){
+        add('extras',await load(id),title)
+      }
+      await document.fonts.ready
+    }""")
+    page.screenshot(path=opts.output,full_page=True)
+    browser.close()
