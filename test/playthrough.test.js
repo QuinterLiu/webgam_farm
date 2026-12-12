@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { apply, newFarm } from '../farm.js'
 import { advance, clockAt, locations } from '../public/time.js'
 import { count, items } from '../public/items.js'
+import { letters } from '../public/mail.js'
 import { ending } from '../public/adventure.js'
 import { chapters, endings, npcs } from '../public/story.js'
 
@@ -111,13 +112,39 @@ test('从新农场收获、采集、购物和制作，完成停钟主线与八�
     act(visit(npc),{action:'talk',npc})
     act(visit(npc),{action:'gift',npc,id:person.favorite})
     assert.equal(farm.friends[npc].bond,before+7,person.name)
-    for (const [index,scene] of person.arc.entries()) {
-      if (clock().period === 3) rest(1)
-      for (const [id,n] of Object.entries(scene.need)) stock(id,n)
-      if (scene.period !== undefined && scene.period !== clock().period) rest(scene.period)
-      quest('arc',index,npc,index%2)
+  }
+  // Visit everyone once per day. Do errands before the evening shop closure.
+  function collectMail() {
+    const delivered = letters(farm,clock().day).filter(letter=>!letter.claimed)
+    assert.equal(delivered.length,8)
+    for (const {npc,index,id} of delivered) {
+      const before = count(farm,id)
+      act('farm',{action:'mail',npc,index})
+      assert.equal(count(farm,id),before+1)
     }
   }
+  for (const index of [0,1,2]) {
+    if (index>0) {
+      rest(0)
+      collectMail()
+    }
+    const visits = npcs.map(person=>person.arc[index])
+    for (const period of [0,1,2,3]) {
+      const errands = visits.filter(scene=>(scene.period ?? 1)===period)
+      if (!errands.length) continue
+      if (period!==3 && period!==clock().period) rest(period)
+      for (const scene of errands) {
+        for (const [id,n] of Object.entries(scene.need)) stock(id,n)
+        if (period===3 && clock().period!==3) rest(3)
+        quest('arc',index,scene.npc,index%2)
+        assert.equal(farm.friends[scene.npc].lastScene,3+index)
+      }
+    }
+  }
+  rest(0)
+  collectMail()
+  assert.equal(clock().day,6)
+  assert.equal(letters(farm,clock().day).filter(letter=>letter.claimed).length,24)
   assert.equal(farm.main.length,16)
   assert.equal(farm.friends.reduce((total,f)=>total+f.path.length,0),24)
   assert.equal(ending(farm),endings[1])

@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { apply, newFarm } from '../farm.js'
 import { count, items } from '../public/items.js'
-import { advance } from '../public/time.js'
+import { advance, clockAt } from '../public/time.js'
 import { ending } from '../public/adventure.js'
 import { npcs, chapters, endings } from '../public/story.js'
 
@@ -64,7 +64,10 @@ for (const choice of [0,1]) test('全主线和个人故事可结算，结局 '+c
       const places = npcs[quest.npc].places
       const target = quest.period ?? places.findIndex(p=>p!=='home')
       assert.notEqual(places[target],'home')
-      advance(f,now,target)
+      if (kind==='arc' && f.friends[quest.npc].lastScene===clockAt(f,now).day) {
+        advance(f,now,0)
+      }
+      if (clockAt(f,now).period!==target) advance(f,now,target)
       f = apply(f,{action:'quest',kind,index,choice,npc:quest.npc},now,places[target])
     }
   }
