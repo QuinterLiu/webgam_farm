@@ -120,7 +120,7 @@ function hit(cave,farm,enemy,amount,now,stun=false) {
   emit(cave,enemy,'hit','−'+damage)
   if (stun && enemy.kind!==3) {
     enemy.wind=null
-    enemy.stun=now+1000
+    enemy.stun=Math.max(enemy.stun,now+1000)
   }
   if (enemy.hp) return
   const boss=enemy.kind===3
