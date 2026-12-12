@@ -53,7 +53,7 @@ export function setupMine(context) {
     return {x,y}
   }
   function skill(id) {
-    if (!hero?.hp) return
+    if (!hero?.hp || skills[id].disabled) return
     if (id==='ring' || id==='pick') {
       const t=closest(hero,id==='ring'?cave.enemies:cave.rocks)
       if (t) request('aim',{target:t.id})
@@ -258,7 +258,8 @@ export function setupMine(context) {
     write($('#mine-sp'),'◆ '+Math.floor(hero.energy))
     const meal=Object.keys(food).find(id=>count(f,id))
     for (const [id,btn] of Object.entries(skills)) {
-      const wait=['dash','pulse'].includes(id)?Math.max(0,hero[id]-now):0
+      const ready=id==='dash'?hero.dodge:id==='pulse'?hero.pulse:0
+      const wait=Math.max(0,ready-now)
       btn.disabled=!hero.hp || wait>0 || (id==='dash' && hero.energy<dodgeCost) ||
         (id==='pulse' && hero.energy<pulseCost) || (id==='food' && (!meal || hero.hp===life)) ||
         (id==='ring' && !cave.enemies.length) || (id==='pick' && !cave.rocks.length)
