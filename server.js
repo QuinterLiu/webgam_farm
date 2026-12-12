@@ -11,17 +11,26 @@ import { advance, locations, clockAt } from './public/time.js'
 
 const types = { html:'text/html', css:'text/css', js:'text/javascript', png:'image/png' }
 const files = new Map()
+// Serve only image revisions that passed the visual review in ART-VILLAGE.md.
+const approved = new Map(readFileSync(new URL('./checks/approved.sha256',import.meta.url),'utf8')
+  .trim().split(/\r?\n/).map(line=>line.split('  ').reverse()))
 const assets = [
   'festivals.js','mail.js','world.css','world.js','journal.js','chimes.js','chimes.css',
   'index.html','app.js','time.js','style.css','rules.js','adventure.js','story.js','items.js',
-  'atlas.js','bag.js','bag.css','goods.png','crafts.png','locals.png',
-  'sprites.png','soil.png','lake.png','ranch.png','summer.png','autumn.png','winter.png',
-  'town.png','woods.png','pier.png','town-night.png','woods-night.png','pier-night.png'
+  'atlas.js','bag.js','bag.css',
+  ...[...approved.keys()].map(file=>{
+    if (!/^public\/[a-z0-9-]+\.png$/.test(file)) throw Error('审阅清单含无效路径')
+    return file.slice(7)
+  })
 ]
 for (const name of assets) {
   const path = new URL('./public/' + name, import.meta.url)
   const data = readFileSync(path)
-  const etag = '"' + createHash('sha256').update(data).digest('hex') + '"'
+  const hash = createHash('sha256').update(data).digest('hex')
+  if (name.endsWith('.png') && hash!==approved.get('public/'+name)) {
+    throw Error(name+' 图像已变动，请先按 ART-VILLAGE.md 复审')
+  }
+  const etag = '"'+hash+'"'
   files.set('/' + name, { type:types[name.split('.').pop()], data, etag })
 }
 
