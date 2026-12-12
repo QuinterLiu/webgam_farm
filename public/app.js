@@ -138,6 +138,7 @@ function on(event,fn) {
   stream.addEventListener(event, e => fn(JSON.parse(e.data)))
 }
 on('welcome',data => {
+  fishing = 'idle'
   token = data.token
   slot = data.slot
   art(slot,$('#portrait'))
@@ -149,10 +150,14 @@ on('farm',data => {
   render(data)
   const change = farm.coins-old.coins
   if (data.action === 'deliver') log('订单完成！大家赚到了 '+change+' 金币')
+  if (data.action === 'reel' && data.slot === slot) {
+    fishing = farm.catches[1] > old.catches[1] ? 'gold' : 'blue'
+  }
+  updateActivity()
   if (data.slot !== slot) return
   if (data.action === 'harvest') notice(crops[old.plots[data.index].crop].name+' +1')
   else if (change>0) notice('金币 +'+change)
-  else if (data.action === 'plant') notice('再点一次浇水')
+  else if (data.action === 'plant' && !farm.sprinkler) notice('再点一次浇水')
 })
 on('players',list => {
   players = list
@@ -219,3 +224,76 @@ $('#copy').onclick = async () => {
     $('#copy').textContent = '已复制'
   } catch { $('#copy').textContent = '请手动复制' }
 }
+
+const activity = $('#activity')
+const perform = $('#perform')
+let current, fishing = 'idle', biteAt = 0
+on('cast',({wait}) => {
+  biteAt = Date.now()+wait
+  fishing = 'waiting'
+  updateActivity()
+})
+function updateActivity() {
+  if (!farm) return
+  const seconds = Math.max(0, Math.ceil((farm.eggsAt-Date.now()-offset)/1000))
+  const eggs = farm.eggsAt && !seconds
+  const bonus = !farm.bonus && farm.round && farm.nests && farm.catches.some(Boolean)
+  $('#coop span').textContent = eggs ? '收蛋' : seconds ? seconds+'s' : '鸡舍'
+  $('#coop').classList.toggle('ready',!!eggs)
+  $('#shop span').textContent = farm.sprinkler ? '已开启' : '喷灌'
+  $('#chest').classList.toggle('ready',!!bonus)
+  if (['waiting','bite'].includes(fishing)) {
+    const delay = Date.now()-biteAt
+    fishing = delay >= 1800 ? 'lost' : delay>=0 ? 'bite' : 'waiting'
+  }
+  $('#lake span').textContent = fishing === 'bite' ? '快收竿' : '钓鱼'
+  if (!activity.open) return
+  function panel(title, icon, message, detail, label, action, disabled=false) {
+    activity.querySelector('h2').textContent = title
+    activity.querySelector('i').className = 'ranch r'+icon
+    activity.querySelector('p').textContent = message
+    activity.querySelector('small').textContent = detail
+    perform.textContent = label
+    perform.disabled = disabled || !token
+    perform.classList.toggle('ready',action === 'reel' && fishing === 'bite')
+    perform.onclick = async () => {
+      if (action === 'reel') fishing = 'lost'
+      const ok = await act(action)
+      if (ok && current !== 'lake') activity.close()
+      updateActivity()
+    }
+  }
+  if (current === 'lake') {
+    const [icon,message] = {
+      idle:[8,'抛竿后等待，鱼上钩时在 1.8 秒内收竿'],
+      waiting:[0,'浮漂轻轻摇动，先别收竿…'],
+      bite:[0,'上钩了！现在收竿！'],
+      lost:[0,'鱼溜走了，再试一次吧'],
+      gold:[2,'钓到锦鲤！金币 +24'],
+      blue:[1,'钓到蓝鲫！金币 +6']
+    }[fishing]
+    const active = fishing==='waiting' || fishing==='bite'
+    panel('湖心垂钓',icon,message,'全队鱼获　蓝鲫 × '+farm.catches[0]+'　锦鲤 × '+farm.catches[1],
+      active?'收竿':'抛竿',active?'reel':'cast')
+  } else if (current === 'coop') {
+    panel('小鸡的家', eggs?4:seconds?3:5, eggs?'鸡蛋可以收取啦！':seconds?'还有 '+seconds+' 秒产蛋':'喂一根玉米，30 秒后收蛋赚 45 金币',
+      '玉米库存 × '+farm.stock[2]+'　累计收蛋 '+farm.nests+' 窝', eggs?'收蛋出售':seconds?'产蛋中':'喂食', eggs?'eggs':'feed', !!seconds || (!eggs && !farm.stock[2]))
+  } else if (current === 'shop') {
+    panel('自动喷灌器',6,'全场自动浇水，购买后永久生效','共享余额 '+farm.coins+' 金币',farm.sprinkler?'已开启':'购买 · 120 金','upgrade',farm.sprinkler || farm.coins<120)
+  } else if (current === 'chest') {
+    const goal = (done,label) => (done?'✓ ':'○ ')+label
+    panel('农场初体验',7,'合作完成目标，领取 100 金币',
+      [goal(farm.round,'交付订单'),goal(farm.nests,'收取鸡蛋'),goal(farm.catches.some(Boolean),'钓到鱼')].join('　'),
+      farm.bonus?'已领取':'领取奖励','bonus',!bonus)
+  }
+}
+for (const spot of document.querySelectorAll('.spot')) {
+  spot.onclick = () => {
+    if (!token) return
+    current = spot.id
+    activity.showModal()
+    updateActivity()
+  }
+}
+$('#back').onclick = () => activity.close()
+setInterval(updateActivity,100)

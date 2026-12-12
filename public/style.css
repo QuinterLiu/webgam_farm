@@ -96,3 +96,45 @@ dialog::backdrop {background:#28241199}
   #hen {animation:none}
   #people div {transition:none}
 }
+.ranch {background-image:url(ranch.png);background-size:300%}
+.r0 {background-position:0 0}
+.r1 {background-position:50% 0}
+.r2 {background-position:100% 0}
+.r3 {background-position:0 50%}
+.r4 {background-position:50% 50%}
+.r5 {background-position:100% 50%}
+.r6 {background-position:0 100%}
+.r7 {background-position:50% 100%}
+.r8 {background-position:100% 100%}
+.spot {position:absolute;z-index:1;padding:0;background:none;border:0;box-shadow:none;display:grid;justify-items:center;translate:-50% -50%;font-size:clamp(11px,1.55cqw,16px)}
+.spot:enabled:active {translate:-50% calc(-50% + 2px)}
+.spot i {width:8cqw;filter:drop-shadow(0 3px 1px #54382273)}
+.spot span {padding:1px 7px;border:2px solid #683b22;box-shadow:0 2px #522b18;background:#ffebad;line-height:1.3;border-radius:7px;margin-top:-.4em;z-index:1}
+.spot.ready span,#perform.ready {background:#a2e263}
+#coop {left:13%;top:55%}
+#coop i {width:14cqw}
+#shop {left:86%;top:51%}
+#chest {left:86%;top:70%}
+#lake {left:52%;top:14%}
+#lake i {width:6cqw;filter:drop-shadow(0 0 2px #fff)}
+#activity {width:350px;text-align:center}
+#activity h2 {justify-content:center}
+#activity i {width:112px;margin-top:12px}
+#activity p {font-weight:bold;margin:8px 0}
+#activity small {margin-bottom:20px;font-size:14px}
+#activity button {min-width:90px}
+@media(max-width:980px) {
+  #shop,#chest {left:91%}
+  #coop {left:9%}
+  #lake {top:16%;left:55%}
+  #lake i {width:9cqw}
+  .spot span {padding:1px 4px}
+  #hen {top:64%}
+  #notice {top:26%}
+}
+@media(max-width:600px) {
+  #coop {left:7.5%}
+  #shop,#chest {left:93%}
+  #lake {top:10%;left:54%}
+  .spot i {width:10cqw}
+}
