@@ -155,7 +155,7 @@ export function setupWorld(context) {
     for (const el of explore.querySelectorAll('.local')) {
       const i = Number(el.dataset.npc)
       const friend = f.friends[i]
-      el.dataset.hint = quest?.npc===i ? '!' : friend.bond>=hearts[friend.path.length] ? '♥' : ''
+      el.dataset.hint = quest?.npc===i ? '!' : friend.lastScene!==getClock().day && friend.bond>=hearts[friend.path.length] ? '♥' : ''
     }
     const track = $('#track')
     if (track) track.textContent = quest ? '手记 · '+quest.title+'　› '+npcs[quest.npc].name : ending(f).title

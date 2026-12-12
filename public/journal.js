@@ -1,3 +1,4 @@
+import { letters } from './mail.js'
 import { festivals, hasStamp } from './festivals.js'
 import { chapters, endings, npcs } from './story.js'
 import { locations, periods, starts } from './time.js'
@@ -93,7 +94,7 @@ export function setupJournal({getFarm,getClock,bag,visit,wait,act,notice}) {
     }
     add(parent,'h3','第 '+(index+1)+' 章 · '+quest.title)
     if (full) {
-      add(parent,'p',index===0 ? '末班船停了七年，今早有人把农场的门牌写在了一封旧信上。先去找邮差。' :
+      add(parent,'p',index===0 ? '暮钟停了七年，今早有人把农场的门牌写在了一封旧信上。先去找邮差。' :
         '上一幕　'+chapters[index-1].choices[f.main[index-1]].reply)
       add(parent,'p','线索人物 · '+npcs[quest.npc].name+'　'+at(npcs[quest.npc],getClock().period))
     }
@@ -132,6 +133,7 @@ export function setupJournal({getFarm,getClock,bag,visit,wait,act,notice}) {
     const path = friend.path.length
     if (path<npc.arc.length) {
       const quest = npc.arc[path]
+      if (friend.lastScene===getClock().day) add(book,'small','今天的故事已完成，明早有信。')
       add(book,'b','羁绊 '+(path+1)+'/3 · '+quest.title+'　需要 ♥ '+hearts[path])
       requireItems(book,quest)
     } else add(book,'p','三幕故事均已完成，可以在回忆中重读。')
@@ -176,6 +178,22 @@ export function setupJournal({getFarm,getClock,bag,visit,wait,act,notice}) {
     }
   }
 
+  function inbox() {
+    const mail=letters(getFarm(),getClock().day)
+    if (!mail.length) add(book,'p','信箱空空的。每位居民每天可推进一幕羁绊，第二天清晨会寄来回信和一份小礼物。')
+    for (const {npc,index,id,title,text,claimed} of mail) {
+      const row=add(book,'details')
+      row.dataset.key='letter-'+npc+'-'+index
+      const heading=add(row,'summary',npcs[npc].name+' · '+title+(claimed?'':'　●'))
+      heading.prepend(localIcon(npc))
+      add(row,'p',text)
+      const claim=button(row,(claimed?'已领取':'收下')+' · '+items[id].name,()=>interact('mail',{npc,index}),'claim')
+      claim.prepend(itemIcon(id))
+      claim.disabled=claimed
+    }
+    add(book,'small','','error')
+  }
+
   function history() {
     const f = getFarm()
     function list(scenes,path,who) {
@@ -200,12 +218,14 @@ export function setupJournal({getFarm,getClock,bag,visit,wait,act,notice}) {
     person=i
     title(book,'汀铃镇手记')
     const tabs = add(book,'div','','tabs')
-    for (const [key,label] of [['main','主线'],['friends','居民'],['festival','节会'],['history','回忆']]) {
+    for (const [key,label] of [['main','主线'],['friends','居民'],['festival','节会'],['history','回忆'],['mail','来信']]) {
       button(tabs,label,()=>open(key)).setAttribute('aria-pressed',tab===key)
     }
+    if (document.querySelector('#journal').classList.contains('has-post')) tabs.lastChild.classList.add('has-post')
     if (tab==='main') main(book,true)
     if (tab==='friends') profile()
     if (tab==='festival') festival()
+    if (tab==='mail') inbox()
     if (tab==='history') history()
     show(book)
   }
@@ -237,6 +257,7 @@ export function setupJournal({getFarm,getClock,bag,visit,wait,act,notice}) {
     if (mode==='result') {
       add(info,'p',reply)
       add(talk,'p',view.reward,'gains')
+      if (view.kind==='arc') add(talk,'small','第二天清晨记得打开手记收信。')
       button(talk,ending(f) && view.final?'查看结局':'翻开手记',()=>{talk.close();open(view.kind==='main'?'main':'friends',i)},'go')
     } else if (npc.places[clock.period]!==zone) {
       add(info,'p','我得出发了。我们下次再聊！')
@@ -315,8 +336,9 @@ export function setupJournal({getFarm,getClock,bag,visit,wait,act,notice}) {
         if (current?.npc===i) button(talk,'主线 · '+current.title,()=>start('main',f.main.length),'go story')
         const n=friend.path.length
         if (npc.arc[n]) {
+          const tomorrow=friend.lastScene===clock.day
           const locked=friend.bond<hearts[n]
-          button(talk,'羁绊 · '+npc.arc[n].title+(locked?'　需要 ♥ '+hearts[n]:''),()=>start('arc',n),'go arc').disabled=locked
+          button(talk,'羁绊 · '+npc.arc[n].title+(tomorrow?'　明日再来':locked?'　需要 ♥ '+hearts[n]:''),()=>start('arc',n),'go arc').disabled=tomorrow||locked
         }
       }
     }
@@ -329,6 +351,8 @@ export function setupJournal({getFarm,getClock,bag,visit,wait,act,notice}) {
     const key=[zone,getClock().cycle,f.version].join('/')
     if (key===revision) return
     revision=key
+    const count=letters(f,getClock().day).filter(letter=>!letter.claimed).length
+    document.querySelector('#journal').classList.toggle('has-post',count>0)
     task.replaceChildren()
     roster.replaceChildren()
     if (zone!=='farm') {
@@ -338,9 +362,9 @@ export function setupJournal({getFarm,getClock,bag,visit,wait,act,notice}) {
     }
     if (book.open) {
       const scroll = book.scrollTop
-      const expanded = [...book.querySelectorAll('details')].filter(d=>d.open).map(d=>d.firstChild.textContent)
+      const expanded = [...book.querySelectorAll('details')].filter(d=>d.open).map(d=>d.dataset.key || d.firstChild.textContent)
       open(tab)
-      for (const d of book.querySelectorAll('details')) d.open = expanded.includes(d.firstChild.textContent)
+      for (const d of book.querySelectorAll('details')) d.open = expanded.includes(d.dataset.key || d.firstChild.textContent)
       book.scrollTop = scroll
     }
     if (talk.open) drawTalk()

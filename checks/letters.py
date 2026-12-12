@@ -1,0 +1,73 @@
+"""Follow a relationship into the next morning and attend the spring festival."""
+import os
+import shutil
+from playwright.sync_api import expect, sync_playwright
+
+with sync_playwright() as p:
+    browser = p.chromium.launch(executable_path=shutil.which('chromium'))
+    page = browser.new_page(viewport={'width': 390, 'height': 844})
+    page.set_default_timeout(5500)
+    failures = []
+    page.on('pageerror',lambda error: failures.append(str(error)))
+    page.goto(os.getenv('FARM_URL','http://localhost:3000'))
+    def click(selector):
+        page.locator(selector).click()
+    def go(place):
+        click(f'#travel button[data-zone={place}]')
+        expect(page.locator('main')).to_have_attribute('data-zone',place)
+    def wait_until(label):
+        click('#clock')
+        page.locator('#skip button').filter(has_text=label).click()
+    def tab(label):
+        click('#journal')
+        page.locator('#book .tabs').get_by_text(label).click()
+
+    expect(page.locator('#online')).to_have_text('1 / 4 在线')
+    go('town')
+    click('.local[data-npc="0"]')
+    page.locator('#talk').get_by_text('问候 +1').click()
+    expect(page.locator('#talk').get_by_text('已问候')).to_be_visible()
+    page.locator('#talk').get_by_text('赠礼').click()
+    page.locator('#talk .gifts button').filter(has_text='药草').click()
+    expect(page.locator('#talk .arc')).to_be_enabled()
+    click('#talk .arc')
+    click('#talk .next')
+    page.locator('#talk .choice').last.click()
+    expect(page.locator('#talk .gains')).to_contain_text('好感 +1')
+    click('#talk .dismiss')
+    tab('来信')
+    expect(page.locator('#book')).to_contain_text('信箱空空')
+    click('#book .dismiss')
+    wait_until('次日清晨')
+    expect(page.locator('#clock')).to_contain_text('第2日')
+    expect(page.locator('#journal')).to_have_class('has-post')
+    tab('来信')
+    click('#book summary')
+    click('#book .claim')
+    expect(page.locator('#journal')).not_to_have_class('has-post')
+    click('#book .dismiss')
+    page.reload()
+    expect(page.locator('#online')).to_have_text('1 / 4 在线')
+    tab('来信')
+    click('#book summary')
+    expect(page.locator('#book .claim')).to_be_disabled()
+    click('#book .dismiss')
+    click('#tools [data-bag=craft]')
+    click('#bag [data-id=bread]')
+    click('#bag [data-op=craft]')
+    expect(page.locator('#bag .bag-note')).to_contain_text('面包')
+    click('#bag .bag-top button')
+    go('woods')
+    wait_until('今天白昼')
+    expect(page.locator('#clock')).to_contain_text('白昼')
+    click('#season')
+    page.locator('#book').get_by_text('热闹的人群中间').click()
+    expect(page.locator('#book .error')).to_contain_text('没扣除物品')
+    page.locator('#book').get_by_text('远处一根平稳的树枝上').click()
+    expect(page.locator('#book')).to_contain_text('本季已完成')
+    click('#book .dismiss')
+    click('#explore .find[data-id=herb]')
+    expect(page.locator('#notice')).to_contain_text('共 3')
+    assert not failures, failures
+    browser.close()
+    print('PASS: daily story, next-day mail, persistence, picnic puzzle and permanent herb bonus')

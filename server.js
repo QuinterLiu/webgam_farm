@@ -12,7 +12,7 @@ import { advance, locations, clockAt } from './public/time.js'
 const types = { html:'text/html', css:'text/css', js:'text/javascript', png:'image/png' }
 const files = new Map()
 const assets = [
-  'festivals.js','world.css','world.js','journal.js','chimes.js','chimes.css',
+  'festivals.js','mail.js','world.css','world.js','journal.js','chimes.js','chimes.css',
   'index.html','app.js','time.js','style.css','rules.js','adventure.js','story.js','items.js',
   'atlas.js','bag.js','bag.css','goods.png','crafts.png','locals.png',
   'sprites.png','soil.png','lake.png','ranch.png','summer.png','autumn.png','winter.png',

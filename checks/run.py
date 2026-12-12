@@ -21,7 +21,7 @@ with tempfile.TemporaryDirectory() as data:
                 time.sleep(.1)
         else:
             raise RuntimeError('Test server did not become ready')
-        for suite in ('checks/art.py','checks/atlas.py','checks/rooms.py','checks/browser.py'):
+        for suite in ('checks/art.py','checks/atlas.py','checks/rooms.py','checks/browser.py','checks/village.py','checks/letters.py'):
             subprocess.run([sys.executable,suite],env=env,check=True)
     finally:
         server.terminate()

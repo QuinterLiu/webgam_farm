@@ -132,3 +132,8 @@ summary {cursor:pointer;font-weight:bold}
 #season::after {content:' · 节会 ›';color:#963619}
 #book p.earned {color:#386a2c;font-weight:bold}
 @media(max-width:480px){#book .tabs button{font-size:13px;padding:7px 1px}}
+.has-post {position:relative}
+.has-post::after {content:'';position:absolute;right:-2px;top:-4px;width:9px;height:9px;border-radius:50%;background:#e13429;border:2px solid #ffedb2}
+#book summary span {width:35px;vertical-align:middle;margin-right:5px}
+#book .claim {font-size:14px;padding:5px 12px}
+#book .claim i {width:26px;margin-right:5px}
