@@ -1,3 +1,4 @@
+import { cast, inDanger, threat, perfectWindow } from './public/hazards.js'
 import { items, change, count } from './public/items.js'
 import { bounds, caverns, closest, distance, dodgeCost, food, maxLife, pulseCost } from './public/mine-rules.js'
 
@@ -29,7 +30,7 @@ function addHero(cave,farm,slot,now) {
   }
   cave.heroes.push({
     slot,id:'h'+slot,...place(slot),hp:maxLife(farm.mine),energy:100,immune:now+2000,
-    next:0,pulse:0,dodge:0,dx:0,dy:-1,aim:null,goal:null,aid:0
+    next:0,pulse:0,dodge:0,counter:0,shield:0,bond:40,dx:0,dy:-1,aim:null,goal:null,aid:0
   })
 }
 
@@ -201,6 +202,13 @@ export function mineCommand(cave,farm,slot,cmd,now) {
     stop(hero)
   } else if (op==='dash') {
     if (hero.energy<dodgeCost || hero.dodge>now) throw Error('闪避还未准备好')
+    const w=threat(cave,hero,now)
+    if (w && w.at-now<=perfectWindow) {
+      hero.counter=now+4500
+      hero.next=now
+      hero.bond=Math.min(100,hero.bond+40)
+      emit(cave,hero,'perfect','完美闪避')
+    }
     const enemy=closest(hero,cave.enemies)
     if (Number.isFinite(cmd.x) && Number.isFinite(cmd.y) && Math.hypot(cmd.x,cmd.y)>.01) {
       const angle=Math.atan2(cmd.y,cmd.x)
@@ -249,8 +257,9 @@ function enemyTurn(cave,e,now,dt) {
     e.next=now+[1700,2100,1650,1200][e.kind]
     if (e.kind===0 || e.kind===2) translate(e,w.x,w.y)
     emit(cave,w,'blast','',w.size)
+    cave.events.at(-1).shape=w
     for (const h of cave.heroes) {
-      if (!h.hp || h.immune>now || distance(h,w)>w.size) continue
+      if (!h.hp || h.immune>now || !inDanger(w,h)) continue
       const damage=Math.min(h.hp,[4,3,6,9][e.kind]+Math.floor(cave.level/5))
       h.hp-=damage
       h.immune=now+500
@@ -268,9 +277,7 @@ function enemyTurn(cave,e,now,dt) {
   if (distance(e,prey)>reach) {
     towards(e,prey,[6.5,9,5.5,7][e.kind]*dt)
   } else if (now>=e.next) {
-    const rage=e.kind===3 && e.hp<=e.max/2
-    const wait=rage ? 820 : [900,1100,1250,1300][e.kind]
-    e.wind={x:prey.x,y:prey.y,size:rage ? 17 : [8,7,10,14][e.kind],at:now+wait,wait}
+    e.wind=cast(e,prey,cave.level,now)
   }
 }
 
@@ -279,7 +286,7 @@ function descend(cave,farm,now) {
   const full=cave.level%5===0
   for (const h of cave.heroes) {
     stop(h)
-    Object.assign(h,place(h.slot),{energy:100,immune:now+2000,next:0,pulse:0,dodge:0,aid:0,
+    Object.assign(h,place(h.slot),{energy:100,immune:now+2000,next:0,pulse:0,dodge:0,counter:0,shield:0,aid:0,
       hp:full?maxLife(farm.mine):Math.min(maxLife(farm.mine),h.hp+8)})
   }
   floor(cave,cave.level+1,now)
@@ -305,7 +312,8 @@ export function stepCave(cave,farm,now) {
       continue
     }
     const enemy=t.id.startsWith('e')
-    if (distance(h,t)>(enemy?12:7)) {
+    const empowered=enemy && h.counter>now
+    if (distance(h,t)>(empowered?34:enemy?12:7)) {
       towards(h,t,32*dt)
       continue
     }
@@ -327,8 +335,15 @@ export function stepCave(cave,farm,now) {
     if (h.next>now) continue
     h.next=now+(enemy ? 550 : 420)
     emit(cave,h,enemy?'ring':'swing','',enemy?12:0)
-    if (enemy) hit(cave,farm,t,5+2*farm.mine.bell,now)
-    else mineRock(cave,farm,t)
+    if (enemy) {
+      h.bond=Math.min(100,h.bond+10)
+      if (empowered) {
+        h.counter=0
+        emit(cave,h,'counter','')
+        cave.events.at(-1).to={x:t.x,y:t.y}
+      }
+      hit(cave,farm,t,(5+2*farm.mine.bell)*(empowered?2:1),now,empowered)
+    } else mineRock(cave,farm,t)
     if (!t.hp) {
       stop(h)
       save=true
