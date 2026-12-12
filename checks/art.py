@@ -1,8 +1,11 @@
 """Read-only PNG atlas checks. Run from the repository root with Pillow."""
 from PIL import Image
 from pathlib import Path
+import argparse
 
-root = Path('public')
+args = argparse.ArgumentParser()
+args.add_argument('--root',type=Path,default=Path('public'))
+root = args.parse_args().root
 for name in ('lake', 'summer', 'autumn', 'winter', 'town', 'woods', 'pier', 'town-night', 'woods-night', 'pier-night',
              'lake-night', 'summer-night', 'autumn-night', 'winter-night'):
     with Image.open(root / (name + '.png')) as im:

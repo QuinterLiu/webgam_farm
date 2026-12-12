@@ -2,12 +2,20 @@
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 import argparse
+from filecmp import cmp
 import shutil
 
 args = argparse.ArgumentParser()
 args.add_argument('output', help='PNG screenshot of the review page')
 args.add_argument('--root',type=Path,default=Path('public'),help='Candidate public/ directory')
 opts = args.parse_args()
+baseline = Path('public')
+changes = {}
+if opts.root.resolve() != baseline.resolve():
+    for candidate in sorted(opts.root.glob('*.png')):
+        original = baseline / candidate.name
+        if not original.exists() or not cmp(original,candidate,shallow=False):
+            changes[candidate.stem] = original.exists()
 base = 'http://review.test/'
 doc = """<!doctype html><html lang="zh-CN"><meta charset=utf-8>
 <title>湖畔小筑 · 素材复审</title>
@@ -28,10 +36,14 @@ figure img{display:block;width:100%;height:auto}
 #maps figure{width:178px}
 #extras figure{width:32%}
 #extras img{max-height:164px;width:auto}
+#changes figure{width:49%}
+#changes figure:only-child{margin:auto}
+#changes figure img{max-height:575px;object-fit:contain}
 small{color:#7e563e;font-size:15px}
 </style>
 <header><h1>湖畔小筑　/　美术复审</h1>汀铃镇　·　场景与精灵对照</header>
 <main>
+<div id=diff hidden><h2>候选素材　<small>先对照原图，再检查下方的实际取样</small></h2><section id=changes></section></div>
 <h2>四季农场　<small>同一视角下对照昼夜的屋瓦、湖岸与田地留白</small></h2><section id=seasons></section>
 <h2>探索区　<small>广场、林地与码头的昼夜对应关系</small></h2><section id=maps></section>
 <h2>十二位角色　<small>首版四位农夫与重绘后的八位居民按同一尺寸排列</small></h2><section id=characters></section>
@@ -43,6 +55,8 @@ def route(request):
     path = request.request.url.removeprefix(base)
     if not path:
         request.fulfill(content_type='text/html',body=doc)
+    elif path.startswith('baseline/') and path.endswith('.png') and path.count('/')==1:
+        request.fulfill(path=baseline / path.split('/')[1])
     elif path.endswith(('.js','.png')) and '/' not in path and (opts.root / path).is_file():
         request.fulfill(path=opts.root / path)
     else:
@@ -53,7 +67,7 @@ with sync_playwright() as p:
     page = browser.new_page(viewport={'width':1270,'height':840})
     page.route('**/*',route)
     page.goto(base)
-    page.evaluate("""async () => {
+    page.evaluate("""async changes => {
       const {localIcon,goodsIcon} = await import('/atlas.js')
       const {items} = await import('/items.js')
       const {npcs} = await import('/story.js')
@@ -67,6 +81,12 @@ with sync_playwright() as p:
         pic.src = file+'.png'
         await pic.decode()
         return pic
+      }
+      for(const [id,hasOriginal] of Object.entries(changes)){
+        document.querySelector('#diff').hidden = false
+        if(hasOriginal) add('changes',await load('baseline/'+id),id+' · 现用')
+        else add('changes',document.createElement('span'),id+' · 新增')
+        add('changes',await load(id),id+' · 候选')
       }
       await Promise.all(['goods','locals','crafts','sprites'].map(load))
       for(const light of ['','-night']) {
@@ -90,6 +110,6 @@ with sync_playwright() as p:
         add('extras',await load(id),title)
       }
       await document.fonts.ready
-    }""")
+    }""",changes)
     page.screenshot(path=opts.output,full_page=True)
     browser.close()

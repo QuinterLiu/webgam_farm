@@ -1,13 +1,18 @@
 """Check the actual browser crop for all village portraits and inventory icons."""
 from pathlib import Path
+import argparse
 import shutil
 
 from PIL import Image
 from playwright.sync_api import sync_playwright
 
+args = argparse.ArgumentParser()
+args.add_argument('--root',type=Path,default=Path('public'))
+root = args.parse_args().root
+
 
 def audit(name, cols, rows, crops):
-    with Image.open(Path('public') / (name + '.png')) as image:
+    with Image.open(root / (name + '.png')) as image:
         assert image.mode == 'RGBA'
         width, height = image.size
         alpha = image.getchannel('A').point(lambda value: 255 if value >= 70 else 0)
@@ -34,7 +39,7 @@ with sync_playwright() as p:
     browser = p.chromium.launch(executable_path=shutil.which('chromium'))
     page = browser.new_page()
     page.route('http://atlas.test/', lambda route: route.fulfill(content_type='text/html', body='<main></main>'))
-    page.route('http://atlas.test/atlas.js', lambda route: route.fulfill(path='public/atlas.js'))
+    page.route('http://atlas.test/atlas.js', lambda route: route.fulfill(path=root / 'atlas.js'))
     page.goto('http://atlas.test/')
     frames = page.evaluate("""async () => {
       const {goodsIcon,localIcon} = await import('/atlas.js')

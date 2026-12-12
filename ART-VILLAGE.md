@@ -76,6 +76,13 @@
 ## 新图使用前的检查顺序
 
 1. 将 `public` 完整复制到临时目录，把候选图放进副本。保持文件名和画布规格一致。新图集需在副本中补上取样代码，并在对照页加上全部格子。
-2. 在项目根目录运行 `python3 checks/gallery.py /tmp/board.png --root /tmp/board`，其中 `/tmp/board` 是上述副本。脚本通过 Chromium 本地拦截请求渲染对照页，无需启动游戏。对照页用于并排比较，另需查看原图细节和实际显示尺寸。
+2. 在项目根目录依次运行下面三条命令，其中 `/tmp/board` 是上述副本。前两条检查规格和图集边界，最后一条通过 Chromium 本地拦截请求渲染对照页，无需启动游戏。新增或更换的图片单独列在最上面，替换时可并排比较现用图和候选图。另需查看原图细节和实际显示尺寸。
+
+   ```sh
+   python3 checks/art.py --root /tmp/board
+   python3 checks/atlas.py --root /tmp/board
+   python3 checks/gallery.py /tmp/board.png --root /tmp/board
+   ```
+
 3. 对照每个场景的地标、人物的头身比例和深色轮廓、物品的高光和语义，检查裁边、亮暗背景与小屏辨识度。退回不符的作品。把通过的版本与适用限制写入审阅表。
 4. 仅复制通过复审的图片到 `public`，用 `sha256sum public/文件名.png` 取得该文件的摘要并更新相应记录。运行 `npm test` 和 `python3 checks/run.py`，最后在游戏中复查碰撞、文字和交互留白。摘要只能核对文件版本，不能替代逐图判断。
