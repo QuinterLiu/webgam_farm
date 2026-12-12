@@ -108,7 +108,8 @@ export function setupMine(context) {
   function skill(id) {
     if (!hero?.hp || skills[id].disabled) return
     if (id==='ring' || id==='pick') {
-      const t=closest(hero,id==='ring'?cave.enemies:cave.rocks)
+      const priority=id==='ring' && skills.ring.classList.contains('primed') && cave.enemies.find(e=>e.shell)
+      const t=priority || closest(hero,id==='ring'?cave.enemies:cave.rocks)
       if (t) request('aim',{target:t.id})
       else context.notice(id==='ring'?'本层矿灵已清完':'本层矿石已采完')
     } else if (id==='dash') request('dash',route())
@@ -255,7 +256,7 @@ export function setupMine(context) {
     position(el,o)
     const label=friend ? name(o.slot) : (enemy?monsters:minerals)[o.kind]
     const info=down?'救援 '+label:friend?label:enemy?'锁定'+label:'开采'+label
-    el.setAttribute('aria-label',info)
+    el.setAttribute('aria-label',o.shell?info+' · 晶甲 '+o.shell:info)
     el.title=friend || enemy?info:info+' · '+veinEffects[o.kind]
     // The feet still sort within each layer, but foreground ore cannot hide
     // a casting spirit or intercept a tap on a locked enemy.
@@ -266,7 +267,20 @@ export function setupMine(context) {
     el.classList.toggle('immune',friend && o.immune>now)
     el.classList.toggle('selected',hero.aim===o.id)
     el.classList.toggle('casting',!!o.wind)
-    if (enemy) el.dataset.kind=o.kind
+    if (enemy) {
+      el.dataset.kind=o.kind
+      let shell=el.querySelector('.shell')
+      if (o.shell) {
+        if (!shell) {
+          shell=document.createElement('div')
+          shell.className='shell'
+          shell.append(techniqueIcon(6),document.createElement('b'))
+          el.insertBefore(shell,el.lastChild)
+        }
+        write(shell.lastChild,String(o.shell))
+        el.title=info+' · 用金铃或伙伴技能破甲，额外获得星晶'
+      } else shell?.remove()
+    }
     const frozen=o.frozen>now
     el.classList.toggle('frozen',frozen)
     el.classList.toggle('guarded',o.shield>0)
@@ -302,6 +316,7 @@ export function setupMine(context) {
     }
     const e=make(arena,'div','mine-fx '+type,text)
     if (type==='heal') e.prepend(techniqueIcon(7))
+    if (type==='shatter') e.prepend(techniqueIcon(6))
     if (type==='assist') {
       e.prepend(familiarIcon(portrait(getFarm(),event.pet)))
       e.dataset.pet=event.pet
@@ -315,11 +330,11 @@ export function setupMine(context) {
       const number=type==='hit' || type==='hurt'
       const side=event.x>74?-1:1
       const x=event.x+(number?side*8:type==='assist'?-9:0)
-      const y=event.y-(number?5:type==='assist'?2:12)
+      const y=event.y-(number?5:type==='assist' || type==='shatter'?2:12)
       position(e,{x:Math.max(number?5:15,Math.min(number?95:85,x)),y:Math.max(22,y)})
     } else position(e,event)
     setTimeout(()=>e.remove(),text?1050:470)
-    if (type==='loot' || type==='heal') log(text)
+    if (type==='loot' || type==='heal' || type==='shatter') log(text)
   }
   function fight(now) {
     const f=getFarm()
@@ -361,11 +376,13 @@ export function setupMine(context) {
     write(guard.lastChild,'护盾 '+hero.shield)
     const pet=companions[hero.pet]
     const power=petPower(hero.pet,f.pets.levels[hero.pet])
-    const canUse=power.heal?cave.heroes.some(h=>h.hp && (h.hp<life || h.shield<power.shield)):!!cave.enemies.length
+    const armored=cave.enemies.some(e=>e.shell)
+    const canUse=armored || (power.heal?cave.heroes.some(h=>h.hp && (h.hp<life || h.shield<power.shield)):!!cave.enemies.length)
     const readyPet=hero.bond===100 && canUse
     const gold=hero.counter>now && cave.enemies.length>0
     replaceIcon(skills.ring,gold?4:0,techniqueIcon)
     skills.ring.classList.toggle('primed',gold)
+    write(skills.ring.querySelector('b'),gold?'金铃':'鸣铃')
     replaceIcon(skills.dash,windowCast?5:3,techniqueIcon)
     skills.dash.classList.toggle('primed',!!windowCast)
     const assist=skills.assist
@@ -385,8 +402,9 @@ export function setupMine(context) {
       cue.style.setProperty('--target',canDash?(100-perfectWindow*100/danger.wait)+'%':'100%')
     }
     write(cue,!hero.hp?'等待队友靠近救援':windowCast?pattern[0]+' · 现在闪避可反击！':
-      danger?pattern[0]+' · '+pattern[1]:gold?'金铃 · 远程双倍 '+Math.ceil((hero.counter-now)/1000)+'s':
+      danger?pattern[0]+' · '+pattern[1]:gold && armored?'按金铃破甲 · 星晶 +1':gold?'金铃 · 远程双倍 '+Math.ceil((hero.counter-now)/1000)+'s':
       gate.open?'阶梯已开 · '+pet.name+'已开梯 '+f.pets.trips[hero.pet]+' 次':ore?minerals[ore.kind]+' · '+veinEffects[ore.kind]:
+      armored?(readyPet?'用'+pet.skill+'破甲 · 星晶 +1':'晶甲 · 采铜或闪避蓄金铃'):
       readyPet?pet.skill+'就绪 · '+pet.description:!cave.enemies.length?'点矿石开采，解锁阶梯':
       !hero.aim?'点击矿灵鸣铃，或采矿蓄力':pet.name+' · 默契 '+hero.bond+'/100')
     const meal=Object.keys(food).find(id=>count(f,id))

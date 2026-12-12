@@ -128,11 +128,11 @@ main[data-zone="mine"] #mine-side .card {display:block}
 .mine-fx.pulse {border:4px solid #fff;box-shadow:0 0 19px #73efff,inset 0 0 40px #61f7fd;background:#97ceff40}
 
 .mine-fx:is(.dash,.chip,.swing) {width:12%;height:8%;background:#fbedc055;border:2px dotted #fff9c4}
-#arena .mine-fx:is(.hurt,.hit,.heal,.loot,.help,.perfect,.guard,.assist) {
+#arena .mine-fx:is(.hurt,.hit,.heal,.loot,.help,.perfect,.guard,.assist,.shatter) {
   font-weight:bold;color:#ffe277;font-size:1em;white-space:nowrap;text-shadow:1px 1px 2px #281c26;
   animation:drift 1s both;line-height:1.6
 }
-#arena .mine-fx:is(.loot,.heal,.help,.perfect,.guard,.assist) {background:#2a1716ed;padding:2px .6em;border-radius:8px;font-size:.92em}
+#arena .mine-fx:is(.loot,.heal,.help,.perfect,.guard,.assist,.shatter) {background:#2a1716ed;padding:2px .6em;border-radius:8px;font-size:.92em}
 #arena .mine-fx.heal {color:#a6ff88}
 #arena .mine-fx:is(.hurt,.help) {color:#fff1de;background:#b42d1f;border-radius:7px;padding:0 .25em}
 @keyframes soar {to{transform:translateY(-8%)}}
@@ -219,3 +219,13 @@ main:not([data-zone="farm"]) #farm-pet:not([hidden]) {display:none}
 }
 #arena .mine-fx.hit {background:#301413cf;color:#fff3af;padding:0 .3em;border-radius:6px;line-height:1.4}
 #arena .mine-fx.perfect {color:#ffe484;border:1px solid #ffcd55}
+
+#arena .enemy:has(.shell) .figure {filter:drop-shadow(0 0 4px #6ceaff)}
+#arena .enemy:has(.shell).casting .figure {filter:drop-shadow(0 0 5px #ff7644)}
+#arena .shell {
+  position:absolute;right:73%;top:10%;display:flex;align-items:center;gap:.14em;
+  background:#14304c;color:#fff;padding:1px .32em 1px .14em;border:1px solid #82efff;
+  border-radius:.5em;line-height:1;font-size:clamp(10px,1.55cqw,16px);pointer-events:none
+}
+#arena .shell span {width:1.25em}
+#arena .mine-fx.shatter {background:#0d3446;color:#ccffff;border:1px solid #87edff}
