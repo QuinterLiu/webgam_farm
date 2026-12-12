@@ -143,3 +143,7 @@ main[data-zone="mine"] #mine-side .card {display:block}
   #arena .piece,.warning span {transition:none}
   #arena .enemy[data-kind="1"] .figure,.mine-fx,#arena .mine-fx {animation:none!important}
 }
+#mine-extras {display:flex;margin-top:10px;justify-content:center;gap:8px}
+#mine-extras button {font-size:13px;padding:4px 8px}
+#mine-extras button[aria-pressed=true] {background:#537f40;color:#fff2bc;box-shadow:inset 0 -2px #36552a,0 2px #513320}
+#mine-brew {flex:1}

@@ -1,3 +1,4 @@
+import { setupMineSound } from './mine-sound.js'
 import { setupFoundry } from './foundry-ui.js'
 import { errands } from './foundry.js'
 import { delveIcon } from './delve-atlas.js'
@@ -29,6 +30,8 @@ const commands = [
 export function setupMine(context) {
   const {act,art,getFarm,getSlot,getPlayers,log}=context
   const workshop=setupFoundry(context)
+  const sounds=setupMineSound($('#mine-audio'))
+  $('#mine-brew').onclick=()=>context.bag.open('craft','tea')
   const scene=$('#scene')
   const root=$('#mine')
   const camp=$('#mine-camp')
@@ -140,6 +143,8 @@ export function setupMine(context) {
   function report() {
     const f=getFarm()
     const m=f.mine
+    const meals=Object.keys(food).reduce((n,id)=>n+count(f,id),0)
+    write($('#mine-brew'),'泡茶 · 补给 '+meals+' 份')
     write($('#mine-best'),'最深 '+m.best+' / 15 层')
     write($('#mine-stats'),'星晶 '+m.shards+'　铜矿 '+count(f,'ore')+'　石料 '+count(f,'stone'))
     write($('#mine-levels'),'共鸣铃 '+m.bell+'　护身灯 '+m.lamp+'　矿镐 '+m.pick)
@@ -216,6 +221,7 @@ export function setupMine(context) {
   }
   function showEffect(event) {
     const {type,text,size}=event
+    sounds.play(type)
     const e=make(arena,'div','mine-fx '+type,text)
     if (size) {
       e.style.width=e.style.height=(2*size)+'%'
@@ -266,6 +272,10 @@ export function setupMine(context) {
       btn.classList.toggle('locked',!!hero.aim && (id==='ring' && hero.aim?.startsWith('e') || id==='pick' && hero.aim?.startsWith('r')))
       btn.dataset.wait=wait?Math.ceil(wait/1000)+'s':''
     }
+    if (skills.food.dataset.meal!==(meal || '')) {
+      skills.food.dataset.meal=meal || ''
+      skills.food.firstChild.replaceWith(itemIcon(meal || 'bread'))
+    }
     skills.food.title=meal?'食用共享'+items[meal].name+' · 生命 +'+food[meal]:'没有料理，可用药草泡茶'
     for (const event of cave.events) showEffect(event)
   }
@@ -313,6 +323,7 @@ export function setupMine(context) {
     if (!active) return
     keys.clear()
     active=false
+    sounds.stop()
     cave=hero=null
     arena.replaceChildren()
     pieces.clear()

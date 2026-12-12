@@ -27,7 +27,7 @@ export function setupWorld(context) {
   const getClock = ()=>clockAt(getFarm(),now())
   const bag = setupBag({...context,getClock})
   const book = setupJournal({...context,getClock,bag,visit,wait})
-  const mine = setupMine(context)
+  const mine = setupMine({...context,bag})
   let zone = 'farm', lastCycle, lastVote, targets = [], frame = '', walk
   const almanac = $('#almanac')
   const scene = $('#scene')
