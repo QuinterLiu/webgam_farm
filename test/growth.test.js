@@ -174,3 +174,30 @@ test('喷灌不足 120 金时，区分领过和未领取宝箱的农场',()=>{
   f.coins=120
   assert.equal(guideDetail(f,'sprinkler').action.target,'shop')
 })
+
+test('伙伴材料齐备的部分无需重复收集，技能收益与推荐的伙伴相符',()=>{
+  const f=newFarm()
+  f.pets.trips[0]=1
+  const rabbit=guideDetail(f,'pet')
+  assert.match(rabbit.text,/种胡萝卜/)
+  assert.doesNotMatch(rabbit.text,/采药草/)
+  assert.match(rabbit.gain,/春露.*12 生命/)
+  f.pets.levels[1]=1
+  f.pets.trips[1]=1
+  f.stock[1]=f.bag.tea=1
+  const owl=guideDetail(f,'pet')
+  assert.match(owl.text,/霜羽鸮/)
+  assert.match(owl.gain,/霜息.*2.1 秒/)
+  f.bag.tea=0
+  f.pets.levels[2]=1
+  f.pets.trips[2]=f.bag.bread=1
+  assert.match(guideDetail(f,'pet').gain,/星火.*9 点伤害/)
+})
+
+test('预览深层目标只推荐已解锁的升降梯起点',()=>{
+  const f=newFarm()
+  for (const [best,from] of [[0,'苔光矿道」第 1 层'],[5,'霜晶洞」第 6 层'],[14,'熔心窟」第 11 层']]) {
+    f.mine.best=best
+    assert.ok(guideDetail(f,'ember').text.includes(from))
+  }
+})

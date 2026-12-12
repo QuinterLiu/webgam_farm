@@ -219,7 +219,7 @@ export function setupJournal({getFarm,getClock,bag,visit,wait,act,notice,now,min
   function open(page='growth',i=person) {
     tab=page
     person=i
-    title(book,'汀铃镇手记')
+    title(book,'成长手记')
     const tabs = add(book,'div','','tabs')
     for (const [key,label] of [['growth','成长'],['main','主线'],['friends','居民'],['festival','节会'],['history','回忆'],['mail','来信']]) {
       button(tabs,label,()=>open(key)).setAttribute('aria-pressed',tab===key)

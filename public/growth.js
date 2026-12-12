@@ -5,7 +5,8 @@ import { count } from './items.js'
 import { npcs, chapters } from './story.js'
 import { clockAt, locations, periods } from './time.js'
 import { equipment, upgrades } from './foundry.js'
-import { companions, petGoal } from './companions.js'
+import { companions, petGoal, petPower } from './companions.js'
+import { cavern } from './mine-rules.js'
 
 const goals = [
   ['order','交付第一单',f=>f.round>0],
@@ -67,14 +68,17 @@ function companionTask(f) {
   const options=companions.map((pet,i)=>({pet,i,goal:petGoal(f,i)})).filter(o=>f.pets.levels[o.i]===1)
   const {pet,i,goal}=options.find(o=>o.goal.ready) || options.find(o=>o.goal.trips) || options[0]
   const needs=[need('随队开梯',goal.trips),...goal.supplies.map(s=>need(s.name,s.have,s.cost))]
+  const sources={
+    carrot:'在农场种胡萝卜',herb:'去松影林采药草',strawberry:'在农场种草莓',
+    tea:'用两株药草泡茶',bread:'用面粉和鸡蛋制作面包，另留一枚鸡蛋',egg:'去鸡舍收蛋'
+  }
+  const missing=goal.supplies.filter(s=>s.have<s.cost).map(s=>sources[s.key])
   const text=goal.ready?'材料齐了，在伙伴小屋选'+pet.name+'，点「喂养升级」。':
     !goal.trips?'在小屋选'+pet.name+'出战，带它开启一次阶梯，再回营地喂养。':
-    pet.name+'已完成历练。'+[
-      '在农场种胡萝卜，去松影林采药草。备齐后回小屋喂养。',
-      '在农场种草莓。用两株药草制作药草茶，备齐后回小屋喂养。',
-      '用面粉和鸡蛋制作面包，另留一枚鸡蛋。备齐后回小屋喂养。'
-    ][i]
-  return {text,needs,pet:i,action:{...action('查看'+pet.name,'companion'),pet:i}}
+    pet.name+'已完成历练。'+missing.join('，')+'。备齐后回小屋喂养。'
+  const power=petPower(i,2)
+  const gain=pet.skill+' · '+['全队回复 '+power.heal+' 生命','全场冻结 '+power.freeze/1000+' 秒','全场造成 '+power.damage+' 点伤害'][i]
+  return {text,needs,gain,pet:i,action:{...action('查看'+pet.name,'companion'),pet:i}}
 }
 
 export function guideDetail(f,id,now=Date.now()) {
@@ -131,12 +135,11 @@ export function guideDetail(f,id,now=Date.now()) {
       ready?action('找到装备升级','gear','mine'):camp(),needs)
   }
   if (id==='pet') {
-    const gain='任一伙伴升到 2 级，技能增强'
-    return done?card(gain):{gain,...companionTask(f)}
+    return done?card('伙伴升到 2 级，技能增强'):companionTask(f)
   }
   const depth={moss:5,ice:10,ember:15}[id]
   const gain=depth===15?'通关奖励 +100 金':'解锁第 '+(depth+1)+' 层升降梯'
-  const start=f.mine.best>=10?11:f.mine.best>=5?6:1
-  return card(gain,'可从第 '+start+' 层出发。第 '+depth+' 层击退巨像和其他矿灵，再采一处矿即可开梯。'+
+  const {title,start}=cavern(Math.min(f.mine.best+1,15))
+  return card(gain,'从「'+title+'」第 '+start+' 层出发。第 '+depth+' 层击退巨像和其他矿灵，再采一处矿即可开梯。'+
     (depth===5?'地鸣时进内圈或退远。':depth===10?'十字裂隙朝斜角躲。':'巨像激怒后出招更快，留好闪避。'),camp(),[need('最深通关',f.mine.best,depth)])
 }

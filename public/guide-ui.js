@@ -23,7 +23,7 @@ const icons={
   order:()=>itemIcon('carrot'),coop:()=>ranch(3),fish:()=>ranch(0),
   chest:()=>ranch(7),sprinkler:()=>ranch(6),story:()=>localIcon(0),
   mine:()=>delveIcon(7),bell:()=>techniqueIcon(0),pet:i=>familiarIcon(i??0),
-  moss:()=>delveIcon(3),ice:()=>delveIcon(6),ember:()=>delveIcon(3)
+  moss:()=>delveIcon(3),ice:()=>delveIcon(3),ember:()=>delveIcon(3)
 }
 function icon(parent,id,pet) {
   const image=icons[id](pet)
