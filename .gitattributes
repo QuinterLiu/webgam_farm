@@ -1,0 +1,5 @@
+*.png binary
+*.webp binary
+*.sha256 text eol=lf
+public/vendor/*.min.js -text
+public/vendor/*.md text eol=lf

@@ -38,8 +38,6 @@
   border-radius: 12px;
   padding:8px;
   overflow:auto;
-  scrollbar-width: thin;
-  scrollbar-color:#ffca64 #955329;
 }
 #bag .bag-grid button {
   position:relative;

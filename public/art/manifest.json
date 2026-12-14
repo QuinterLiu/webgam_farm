@@ -1,0 +1,123 @@
+{
+  "winter": {
+    "source": "004ec8d6ce251b01274af99eca31b27a94c254e7cacb227f4ede4ac8e2f02f03",
+    "full": "9e4031b551839d9a7295a7567698034932dc0f847a6ebcf3ce3debe644eb656b",
+    "preview": "de1cd20961f1ecfc9b08539d14715ce6ef371ef5efd0e99b5f40ac7e2b046a35"
+  },
+  "autumn-night": {
+    "source": "0891c3a3591e7fa645a6224fc68e4aff82099b1ba507cb4cc09bca88c769df29",
+    "full": "32e86f69cb11e3852851ce7a87d10ac4be3ea557be2a2af46a8fe03ce1f4f773",
+    "preview": "e365f1b8080d970f09783b9adcf0d8e90612c4c31f1dd8dc4076298ad431b3dd"
+  },
+  "familiars": {
+    "source": "0c247f4b52bb8f092409b704645c267d5ef7222e0e22cb130ea5218b9547e82e",
+    "full": "f19c66d8bfa34adaf80dd82c93593199bc78f58f2705e3f8748b44c9b66803cf"
+  },
+  "woods": {
+    "source": "10aecbb5f8e10a353b6aa003016f8af12a006781879b08e717422ba2da3ca742",
+    "full": "257f486522b9432a324a6d779f65b1992791fe207c92a08f9650244545ea954a",
+    "preview": "a46ad68c1aa8dd624752740bace389bd7987bd8c68a0b770b6955d01970009dd"
+  },
+  "mine-moss": {
+    "source": "2518fe7a1afca7248f8203be64fe9af4a0c02ce28ac39e2ff0504a0eb9a91a05",
+    "full": "4573c8271e34ceb3d4e39688a6f0115ba7a4cc813bda0d0292a8bde4d418d6e3",
+    "preview": "d67c89e6961f29bb8138ad0f351421f15013e64f7d7dea839c374651159d398e"
+  },
+  "locals": {
+    "source": "31873019f25abc150feb5e0087896c4a70c697feb410a92f6556ca2e09ee909d",
+    "full": "9f43e17e268d4474046c8c5a2f5698d0e23c229fe6af1984acfb771439168bbf"
+  },
+  "techniques": {
+    "source": "378ec4c9bab49f14e2b43ec48a7776b980c993f63f111410602582013316638c",
+    "full": "ed82ca155ad30f4c6847ed5b5b2d10eb47c9923828ed16c25c0e2bd802eadb40"
+  },
+  "winter-night": {
+    "source": "494f44ea0f59efe5cbefda18a3301c39514054cf91644a3e8c1cfd9fb2124f92",
+    "full": "efeaeb80288a3f1e6f2e57c5a07ef1f6533d0865c786de6980359a5178809e60",
+    "preview": "f2ea78a69a7f8e1d32ea7234d224b159c5d27107842260b576deefde4e81c74a"
+  },
+  "ranch": {
+    "source": "5071f7229d4bb8dee18790961be66646448960e59882d1bd7c63252b070e3578",
+    "full": "f0aa169a2ac0969ea9c1e96749e55819f5d6f7f077e298a7162fc6060e742001"
+  },
+  "crafts": {
+    "source": "5f461c26904b692511bb8866f00b57d114e1a95c94920f0a5ca627cc0dae6134",
+    "full": "9c74dcf3976093acc037acb6c0764e863f719ef413b702e6da9011277b9217a0"
+  },
+  "autumn": {
+    "source": "725950a118ec77d5e33310bc89aa0b95d7059ac8008b54d4678147b4e116daaa",
+    "full": "e70a49af028358bea8b6c28940b81eb8ab31a8a95acc63f5ea5431654f95450e",
+    "preview": "39a88c21a3c205d62eec0f3c7ef006ee5dcdbdf5c04ea9c5058f60acf51d890d"
+  },
+  "soil": {
+    "source": "79fb5c6b7b19cc5eb44c05f071821a31edc4de852b77123387682fc07e6e64a0",
+    "full": "8ba156075badbfdd186d47c059f6240e7a8b6e12e9158504ed143c25b24d92c2"
+  },
+  "pier": {
+    "source": "8e2301cda8941c543eeb6c40b59f351ef09034aca2fa41d237abbfed32500d06",
+    "full": "049e12a73604268a5adcfe9a3fef81f5c111b3a2f6b6d3e869d147754624d048",
+    "preview": "8648c0a9f309b55a14d76c46182800d5558938428df4046bd31741647dccdfa4"
+  },
+  "delve": {
+    "source": "91511cc5d0df974848f025cf4d0d0143e50e797066ec1bbde1ca0206c1854e9f",
+    "full": "cc97e3bfc6e05bf939305a7195ea87154b7a56adb33bafa1068ec2d73e2c18f4"
+  },
+  "summer-night": {
+    "source": "9c00de9ea4ea45976c9a9d4f26a07910fa66e83fdf7e5aa1a3f3afa9cc602d27",
+    "full": "2ae331d85eef38e87c706e48cf11d0814a833f27078c487cd5ce4d5b46d27463",
+    "preview": "039e4da24d7fbbe672d1289bfa35136c073f6e886edee472a64f6ed18252319a"
+  },
+  "goods": {
+    "source": "a3ef18875fc399b50e76d817157d5fc72f05bad94ce821749b77e99c858f13a0",
+    "full": "5a029a22ba9cb3c966bd297cd16698efa71aa81b7218f6a97a0ee8461d31f929"
+  },
+  "lake": {
+    "source": "a7b79a0668e5f87694e804cf400b27aa51bf458722d13caee213edeb05f7d7b1",
+    "full": "05fe5dcb43649737cd5e236c1b71602605e67689ad36ab491ddadb1f42cc29c8",
+    "preview": "7021cd969afc6bbb16f9675993cea4beb78780a4238228a95bb7d58ff963b92d"
+  },
+  "mine-ice": {
+    "source": "adfff239762d27641bc4bb8911e330a3e3c4e8577747340cdc77d6867e6b7286",
+    "full": "f621b1719408f2e4b75b1239ad26f3c666e8dec41a38b6c8d3e608b68b768339",
+    "preview": "7bdf212c41fc2265f14b8324b19bf16c7048e1fa24bcdd170d43c551727eb119"
+  },
+  "pier-night": {
+    "source": "b547ce03240c5444e548711aa98a2b5fc6d01887d746fe228d847218b6731601",
+    "full": "0b7e293f2a6b8d1943fc387a8be33178e3d94a929a414b721b8950d9afb13e2e",
+    "preview": "fe7daf521a8a22d9408c55430ddc1091004746c53dd1f0dcf769444511661c43"
+  },
+  "sprites": {
+    "source": "b87cae75ddb50679668759d98df7e7200d41e0bd6cf839b788bef443a32e73f4",
+    "full": "341166188da0d20f5a8a149afaa16f3de28178c8faabdb0762f4091f04d66c38"
+  },
+  "woods-night": {
+    "source": "b956b340ce7ff261cbd0e10480f96cf554abc5b26b0a3119c0f2e8fc4dad9356",
+    "full": "9daffb9b77aec2bf2c26e5ed2bbebb0e02f9df0b4146b6a5a6e0bc485ae8c40f",
+    "preview": "3a59f739bec1a6bbf1e1021f813b7c4b691ee66779813e15ad902dfcc2d9f0c3"
+  },
+  "mine-ember": {
+    "source": "bff2a4c7736b6aedd6f2f69c0483374241213260d6f2677f7c0e9a16b2f461de",
+    "full": "c14bd841178678226b7ae988ce9134053d62fc5672af98122e196499100cccdb",
+    "preview": "1d3c988efa62c434809d203754c1890c52e6e0f822ef7c939236079f2b6d3e74"
+  },
+  "town": {
+    "source": "d31321d3ac94e3b2540a8713a23988645c16977868d5b75fb18d4c5799dcfad7",
+    "full": "c061edeee23dc2091500a382d3dcc581b977e1fbc0dd472b29a32848fcf6d602",
+    "preview": "a09bc120ffb013281f1481513db5855450a4aa4b12939c5fcb4295977d3c9857"
+  },
+  "summer": {
+    "source": "d4590d487497021db3f040bb8aed5dfaa27a464b176f708c7ad03a7f398a0e5c",
+    "full": "d95683c8c5a800e43e3ada3aa8bd307b6e9c72ed8623f24a1a04b6181d73f89e",
+    "preview": "00be92e069f5fb7255e92bbed8e2bb33b7d4c39bff99973e678d57323e3cbd0b"
+  },
+  "town-night": {
+    "source": "d70fa686caf1092c4471552c324b3bde638dd4db3ff34cd666db5e14c0bfd1f4",
+    "full": "8b873df04fb98dbd75bb1a351eda6d8517599796ee5db2eaee01158bb00e9c68",
+    "preview": "adead0284f8fdfdc98777fce8a94cdc51471afc135993c76591c307b699ea6de"
+  },
+  "lake-night": {
+    "source": "dc0c3776a2b9e79d33c992c26ef579965a49d8b761438770547820f4f37a5ce1",
+    "full": "0a5361370975a0be0ee5e7b44dfc2a878b889a1669b062d531f84b4e22c75f1d",
+    "preview": "9fccd0c1bb104ab8c1f78bf5966940762557a034bfe5ac45eee640392e6761a3"
+  }
+}

@@ -1,4 +1,6 @@
 import { setupCompanions } from './companions-ui.js'
+import { artURL } from './art.js'
+import { showMap } from './map-engine.js'
 import { companions, petGoal, petPower } from './companions.js'
 import { familiarIcon } from './familiar-atlas.js'
 import { techniqueIcon } from './technique-atlas.js'
@@ -82,7 +84,6 @@ export function setupMine(context) {
   }
   const sounds=setupMineSound($('#mine-audio'))
   $('#mine-brew').onclick=()=>context.bag.open('craft','tea')
-  const scene=$('#scene')
   const root=$('#mine')
   const camp=$('#mine-camp')
   const arena=$('#arena')
@@ -166,7 +167,7 @@ export function setupMine(context) {
     const b=make($('#mine-routes'),'button','route')
     b.dataset.start=entry.start
     const tile=make(b,'span','mini-cave')
-    tile.style.backgroundImage='url('+entry.image+'.png)'
+    tile.style.backgroundImage='url('+artURL(entry.image,true)+')'
     make(b,'b','',entry.title)
     make(b,'small','')
     b.onclick=()=>{chosen=entry.start; updateCamp()}
@@ -177,7 +178,7 @@ export function setupMine(context) {
     const key=[cave.id,chosen,level,version].join('-')
     if (camp.dataset.key===key) return
     camp.dataset.key=key
-    scene.style.backgroundImage='url('+cavern(level || chosen).image+'.png)'
+    showMap(cavern(level || chosen).image)
     const s=cave.summary
     const headline=level?'队友正在第 '+level+' 层' : s ? {down:'全队倒地 · 已救回',win:'钟声重现 · 矿洞通关',leave:'本次探矿结束'}[s.result] : '矿井升降梯'
     write($('#mine-headline'),headline)
@@ -454,7 +455,7 @@ export function setupMine(context) {
       camp.hidden=!!hero
       if (hero) {
         const region=cavern(cave.level)
-        scene.style.backgroundImage='url('+region.image+'.png)'
+        showMap(region.image)
         write($('h1 span'),region.title+' · '+cave.level+' 层')
         log('进入'+region.title+'第 '+cave.level+' 层')
       } else write($('h1 span'),'回声矿洞')
@@ -478,7 +479,7 @@ export function setupMine(context) {
     camp.hidden=true
     const mine=getFarm().mine
     chosen=caverns.findLast(r=>mine.best>=r.start-1).start
-    scene.style.backgroundImage='url('+cavern(chosen).image+'.png)'
+    showMap(cavern(chosen).image)
   }
   function leave() {
     if (!active) return

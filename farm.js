@@ -1,6 +1,6 @@
 import { petDefaults } from './public/companions.js'
 import { mineDefaults } from './public/foundry.js'
-import { crops, order, reward, stage, marketPrice } from './public/rules.js'
+import { crops, order, reward, stage, marketPrice, eggSeconds, eggReward } from './public/rules.js'
 
 import { adventureDefaults, adventureAction } from './public/adventure.js'
 import { attend, hasStamp } from './public/festivals.js'
@@ -34,13 +34,13 @@ export function apply(farm, command, now, zone='farm') {
   } else if (action === 'feed') {
     if (farm.eggsAt || !farm.stock[2]) throw Error('需要一根玉米和空蛋窝')
     next.stock[2]--
-    next.eggsAt = now + 30000
+    next.eggsAt = now + eggSeconds * 1000
   } else if (action === 'eggs') {
     if (!farm.eggsAt || farm.eggsAt > now) throw Error('还没有鸡蛋')
     next.eggsAt = 0
     next.nests++
     change(next,'egg',1)
-    next.coins += 45
+    next.coins += eggReward(farm)
   } else if (action === 'upgrade') {
     if (farm.sprinkler || farm.coins < 120) throw Error('需要 120 金币且只能购买一次')
     next.coins -= 120

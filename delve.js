@@ -144,7 +144,11 @@ function hit(cave,farm,enemy,amount,now,stun=false) {
   }
   if (enemy.hp) return
   const boss=enemy.kind===3
-  const coins=boss ? 30 : 4+enemy.kind
+  // Enemy IDs are stable within a floor. Remember frontier payouts immediately
+  // so retreating before opening the stairs cannot restore a first-kill prize.
+  const first = cave.level > farm.mine.best && !farm.mine.paid?.includes(enemy.id)
+  if (first) (farm.mine.paid ??= []).push(enemy.id)
+  const coins = first ? (boss ? 30 : 4+enemy.kind) : (boss ? 6 : 1)
   farm.mine.slain++
   cave.found.slain++
   farm.coins+=coins
@@ -155,7 +159,7 @@ function hit(cave,farm,enemy,amount,now,stun=false) {
     cave.found.shards+=5
     change(farm,'pearl',1)
   }
-  emit(cave,enemy,'loot',boss?'星晶 +5 · 珍珠 +1 · 30 金':'金币 +'+coins)
+  emit(cave,enemy,'loot',boss?'星晶 +5 · 珍珠 +1 · '+coins+' 金':'金币 +'+coins)
 }
 
 function mineRock(cave,farm,rock,hero,now) {
@@ -187,13 +191,17 @@ function checkGate(cave,farm) {
   if (cave.gate.open || cave.broken<cave.need || cave.enemies.length) return
   cave.gate.open=true
   for (const pet of new Set(cave.heroes.map(h=>h.pet))) farm.pets.trips[pet]++
-  farm.mine.best=Math.max(farm.mine.best,cave.level)
-  if (cave.level===15) {
-    farm.mine.clears++
-    farm.coins+=100
-    cave.found.coins+=100
+  if (cave.level > farm.mine.best) {
+    farm.mine.best=cave.level
+    delete farm.mine.paid
   }
-  emit(cave,cave.gate,'loot',cave.level===15?'通关 · +100 金':'下层已开启')
+  if (cave.level===15) {
+    const prize=farm.mine.clears ? 20 : 100
+    farm.mine.clears++
+    farm.coins+=prize
+    cave.found.coins+=prize
+    emit(cave,cave.gate,'loot','通关 · +'+prize+' 金')
+  } else emit(cave,cave.gate,'loot','下层已开启')
 }
 
 // Mutate private copies only. Return true when a durable farm write is needed.

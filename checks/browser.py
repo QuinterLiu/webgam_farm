@@ -40,7 +40,7 @@ with sync_playwright() as playwright:
     expect(tile(mobile,22)).to_have_class('water')
     tile(mobile,22).click()
     expect(tile(desktop,22)).to_have_class('grow')
-    expect(tile(desktop,22)).to_have_class('harvest', timeout=13000)
+    expect(tile(desktop,22)).to_have_class('harvest', timeout=33000)
     tile(desktop,22).click()
     expect(mobile.locator('#picked')).to_have_text('累计收获 5')
     mobile.reload()

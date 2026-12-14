@@ -1,8 +1,9 @@
 import { growth } from './growth.js'
 import { hasStamp, festivals } from './festivals.js'
 import { setupWorld } from './world.js'
-import { locations } from './time.js'
-import { crops, order, reward, stage, seasons, marketPrice } from './rules.js'
+import { setupFishing } from './fishing.js'
+import { clockAt, locations } from './time.js'
+import { crops, order, reward, stage, seasons, marketPrice, eggReward, eggSeconds } from './rules.js'
 
 const $ = selector => document.querySelector(selector)
 const makeRoom = () => [...crypto.getRandomValues(new Uint8Array(6))].map(n=>n.toString(16).padStart(2,'0')).join('')
@@ -159,23 +160,24 @@ function render(data) {
   $('#deliver').disabled = need.some((n,i) => farm.stock[i]<n)
   $('#deliver span').textContent = '+'+(reward(farm.round)+(hasStamp(farm,2)?10:0))
 }
-setInterval(drawPlots,250)
+setInterval(()=>{ if (!document.hidden && farm?.plots.some(p=>p?.ready>1)) drawPlots() },400)
 
 const world = setupWorld({
   getFarm:()=>farm, now:()=>Date.now()+offset, getSlot:()=>slot, getPlayers:()=>players, art, act, log, notice
 })
-const stream = new EventSource('/events?room='+room)
+const stream = new EventSource('/events?room='+room+'&clock=2')
 function on(event,fn) {
   stream.addEventListener(event, e => fn(JSON.parse(e.data)))
 }
 on('welcome',data => {
-  fishing = 'idle'
+  fishing.reset()
   token = data.token
   slot = data.slot
   art(slot,$('#portrait'))
   const name = localStorage.getItem('nickname')
   if (name) act('rename',{text:name})
   render(data)
+  updateActivity()
   const {steps,current}=growth(farm)
   const goal=steps.find(s=>s.id===current)
   notice(goal?'成长手记 · 下一步「'+goal.title+'」':'欢迎回到湖畔')
@@ -186,7 +188,7 @@ on('farm',data => {
   const change = farm.coins-old.coins
   if (data.action === 'deliver') log('订单完成！大家赚到了 '+change+' 金币，进入'+seasons[farm.round%4].name+'季')
   if (data.action === 'reel' && data.slot === slot) {
-    fishing = farm.catches[1] > old.catches[1] ? 'gold' : 'blue'
+    fishing.caught(farm.catches[1]>old.catches[1],change)
   }
   updateActivity()
   if (data.slot !== slot) return
@@ -204,16 +206,21 @@ on('farm',data => {
 on('vote',world.vote)
 on('cave',world.mine.receive)
 on('players',list => {
+  const previous=players
   players = list
-  $('#online').textContent = list.length+' / 4 在线'
   const me = list.find(p=>p.slot===slot)
-  $('#me').textContent = me.name
+  const movedZone=previous.find(p=>p.slot===slot)?.zone!==me.zone
+  const write=(el,text)=>{ if (el.textContent!==text) el.textContent=text }
+  write($('#online'),list.length+' / 4 在线')
+  write($('#me'),me.name)
   world.enter(me.zone)
-  $('#zones').textContent = list.length>1 ? [...new Set(list.map(p=>locations[p.zone]))].join(' · ') : ''
+  write($('#zones'),list.length>1 ? [...new Set(list.map(p=>locations[p.zone]))].join(' · ') : '')
   for (const node of [...$('#people').children]) {
     if (!list.some(p=>p.slot===+node.dataset.slot)) node.remove()
   }
   for (const p of list) {
+    const old=previous.find(v=>v.slot===p.slot)
+    if (!movedZone && old && old.x===p.x && old.y===p.y && old.name===p.name && old.zone===p.zone) continue
     let node = $('#player'+p.slot)
     if (!node) {
       node = item($('#people'),'div','<span></span>')
@@ -221,7 +228,7 @@ on('players',list => {
       node.dataset.slot = p.slot
       node.append(art(p.slot))
     }
-    node.firstChild.textContent = p.name+(p.slot===slot?' · 我':'')
+    write(node.firstChild,p.name+(p.slot===slot?' · 我':''))
     node.style.left = p.x+'%'
     node.style.top = p.y+'%'
     node.hidden = p.zone!==me.zone
@@ -240,6 +247,8 @@ on('chat',({slot,text}) => {
 })
 stream.onerror = () => {
   token = null
+  fishing.reset()
+  players=[]
   $('#online').textContent = '重连中'
   notice('连接中断，正在重试…')
 }
@@ -276,26 +285,24 @@ $('#copy').onclick = async () => {
 
 const activity = $('#activity')
 const perform = $('#perform')
-let current, fishing = 'idle', biteAt = 0
-on('cast',({wait}) => {
-  biteAt = Date.now()+wait
-  fishing = 'waiting'
-  updateActivity()
+let current, lastPanel
+const fishing=setupFishing({
+  act, getFarm:()=>farm, connected:()=>!!token, now:()=>Date.now()+offset,
+  period:()=>clockAt(farm,Date.now()+offset).period
 })
+on('cast',fishing.cast)
 function updateActivity() {
   if (!farm) return
   const seconds = Math.max(0, Math.ceil((farm.eggsAt-Date.now()-offset)/1000))
   const eggs = farm.eggsAt && !seconds
   const bonus = !farm.bonus && farm.round && farm.nests && farm.catches.some(Boolean)
+  const key=[farm.version,current,activity.open,seconds,!!token].join('/')
+  if (lastPanel===key) return
+  lastPanel=key
   $('#coop span').textContent = eggs ? '收蛋' : seconds ? seconds+'s' : '鸡舍'
   $('#coop').classList.toggle('ready',!!eggs)
   $('#shop span').textContent = farm.sprinkler ? '已开启' : '喷灌'
   $('#chest').classList.toggle('ready',!!bonus)
-  if (['waiting','bite'].includes(fishing)) {
-    const delay = Date.now()-biteAt
-    fishing = delay >= 1800 ? 'lost' : delay>=0 ? 'bite' : 'waiting'
-  }
-  $('#lake span').textContent = fishing === 'bite' ? '快收竿' : '钓鱼'
   if (!activity.open) return
   function panel(title, icon, message, detail, label, action, disabled=false) {
     activity.querySelector('h2').textContent = title
@@ -304,28 +311,17 @@ function updateActivity() {
     activity.querySelector('small').textContent = detail
     perform.textContent = label
     perform.disabled = disabled || !token
-    perform.classList.toggle('ready',action === 'reel' && fishing === 'bite')
+    perform.classList.remove('ready')
     perform.onclick = async () => {
-      if (action === 'reel') fishing = 'lost'
       const ok = await act(action)
-      if (ok && current !== 'lake') activity.close()
+      if (ok && current!== 'lake' && activity.open) activity.close()
       updateActivity()
     }
   }
   if (current === 'lake') {
-    const [icon,message] = {
-      idle:[8,'抛竿后等待，鱼上钩时在 1.8 秒内收竿'],
-      waiting:[0,'浮漂轻轻摇动，先别收竿…'],
-      bite:[0,'上钩了！现在收竿！'],
-      lost:[0,'鱼溜走了，再试一次吧'],
-      gold:[2,'钓到锦鲤！湖鱼 +1，金币 +24'],
-      blue:[1,'钓到蓝鲫！湖鱼 +1，金币 +6']
-    }[fishing]
-    const active = fishing==='waiting' || fishing==='bite'
-    panel('湖心垂钓',icon,message,'全队鱼获　蓝鲫 × '+farm.catches[0]+'　锦鲤 × '+farm.catches[1],
-      active?'收竿':'抛竿',active?'reel':'cast')
+    fishing.refresh()
   } else if (current === 'coop') {
-    panel('小鸡的家', eggs?4:seconds?3:5, eggs?'鸡蛋可以收取啦！':seconds?'还有 '+seconds+' 秒产蛋':'喂一根玉米，30 秒后得 45 金和一枚蛋',
+    panel('小鸡的家', eggs?4:seconds?3:5, eggs?'鸡蛋可以收取啦！':seconds?'还有 '+seconds+' 秒产蛋':'喂一根玉米，'+eggSeconds+' 秒后得 '+eggReward(farm)+' 金和一枚蛋',
       '玉米库存 × '+farm.stock[2]+'　累计收蛋 '+farm.nests+' 窝', eggs?'收蛋':seconds?'产蛋中':'喂食', eggs?'eggs':'feed', !!seconds || (!eggs && !farm.stock[2]))
   } else if (current === 'shop') {
     panel('自动喷灌器',6,'全场自动浇水，购买后永久生效','共享余额 '+farm.coins+' 金币',farm.sprinkler?'已开启':'购买 · 120 金','upgrade',farm.sprinkler || farm.coins<120)
@@ -340,12 +336,17 @@ for (const spot of document.querySelectorAll('.spot')) {
   spot.onclick = () => {
     if (!token) return
     current = spot.id
+    lastPanel=null
+    activity.classList.toggle('angling',current==='lake')
+    $('#fishing').hidden=current!=='lake'
     activity.showModal()
+    if (current==='lake') fishing.open()
     updateActivity()
   }
 }
 $('#back').onclick = () => activity.close()
-setInterval(updateActivity,100)
+activity.addEventListener('close',()=>{ if (!activity.open) fishing.close() })
+setInterval(()=>{ if (farm?.eggsAt || activity.open) updateActivity() },400)
 
 const settings = $('#settings')
 $('#me').onclick = () => {

@@ -5,6 +5,7 @@ import { growth, guideDetail } from '../public/growth.js'
 import { applyPet } from '../public/companions.js'
 import { applyFoundry } from '../public/foundry.js'
 import { order, reward } from '../public/rules.js'
+import { hourMs } from '../public/time.js'
 
 const ids=['order','coop','fish','chest','sprinkler','story','mine','bell','pet','moss','ice','ember']
 
@@ -143,7 +144,7 @@ test('首单缺货时按实际地块状态推荐播种、浇水和收获',()=>{
 
 test('阿笺的第一章随时段推荐镇、林、码头和夜间等候',()=>{
   const f=newFarm()
-  const story=hour=>guideDetail(f,'story',f.dawn+(hour-6)*25000)
+  const story=hour=>guideDetail(f,'story',f.dawn+(hour-6)*hourMs)
   for (const [hour,zone] of [[6,'town'],[10,'woods'],[17,'pier']]) {
     assert.equal(story(hour).action.zone,zone)
   }

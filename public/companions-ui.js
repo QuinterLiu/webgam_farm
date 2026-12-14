@@ -128,7 +128,7 @@ export function setupCompanions({getFarm,act,getPet,selectPet,bag}) {
     detail.replaceChildren()
     const bio=add(detail,'div','pet-bio')
     const portrait=add(bio,'div','pet-portrait')
-    portrait.style.backgroundImage='url(mine-'+pet.habitat+'.png)'
+    portrait.style.backgroundImage='var(--art-mine-'+pet.habitat+')'
     portrait.append(familiarIcon(focus+(level===3?3:0)))
     const info=add(bio,'div')
     const title=add(info,'div','pet-title')

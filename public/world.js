@@ -1,6 +1,9 @@
 import { companions } from './companions.js'
 import { playChimes } from './chimes.js'
-import { locations, clockAt, periods, starts } from './time.js'
+import { locations, clockAt, periods, starts, restWait } from './time.js'
+import { showMap, warmMap } from './map-engine.js'
+import { artURL } from './art.js'
+import { caverns } from './mine-rules.js'
 import { setupBag, itemIcon } from './bag.js'
 import { localIcon } from './atlas.js'
 import { npcs, chapters } from './story.js'
@@ -35,7 +38,40 @@ export function setupWorld(context) {
   const explore = $('#explore')
   const spotButtons = [...document.querySelectorAll('#travel button')]
 
-  for (const btn of spotButtons) btn.onclick = () => visit(btn.dataset.zone)
+  function mapName(place) {
+    const f=getFarm()
+    if (place==='mine') return caverns.findLast(c=>f.mine.best+1>=c.start).image
+    return (place==='farm' ? seasons[f.round%4].image : place)+(getClock().period===3?'-night':'')
+  }
+  for (const btn of spotButtons) {
+    const place=btn.dataset.zone
+    const prepare=()=>{ if (getFarm() && place!==zone) warmMap(mapName(place)) }
+    btn.onfocus=btn.onpointerdown=prepare
+    let hover
+    btn.onpointerenter=()=>{ hover=setTimeout(prepare,100) }
+    btn.onpointerleave=()=>clearTimeout(hover)
+    btn.onclick=()=>visit(place)
+  }
+  // A warm cache should not compete with the initial login, combat or an expensive connection.
+  let warmed=false
+  async function warmRoutes() {
+    const net=navigator.connection
+    if (warmed || net?.saveData || /2g/.test(net?.effectiveType)) return
+    warmed=true
+    const names=['town','woods','pier','mine'].map(mapName)
+    for (const name of names) {
+      if (document.hidden || zone==='mine') return
+      const preview=new Image()
+      preview.fetchPriority='low'
+      preview.src=artURL(name,true)
+      await preview.decode().catch(()=>{})
+    }
+    for (const name of names) {
+      await new Promise(resolve=>setTimeout(resolve,1800))
+      if (document.hidden || zone!=='farm' || $('dialog[open]')) return
+      await warmMap(name)
+    }
+  }
   for (const btn of document.querySelectorAll('[data-bag]')) {
     btn.onclick = () => bag.open(btn.dataset.bag)
   }
@@ -57,9 +93,19 @@ export function setupWorld(context) {
       const label = (target<=period?'次日':'今天')+periods[target]+' '+pad(starts[target])+':00'
       const residents = npcs.filter(n=>n.places[target]!=='home').map(n=>n.name)
       const btn = button($('#skip'),label,()=>rest(target,cycle))
+      btn.dataset.target=target
       const small = document.createElement('small')
       small.textContent = residents.join('、')
       btn.append(small)
+    }
+    updateWait()
+  }
+  function updateWait() {
+    for (const btn of $('#skip').children) {
+      const seconds=restWait(getFarm(),now(),Number(btn.dataset.target))
+      btn.disabled=seconds>0
+      if (seconds>0) btn.dataset.wait='还需 '+Math.floor(seconds/60)+':'+pad(seconds%60)
+      else if (btn.dataset.wait) delete btn.dataset.wait
     }
   }
   async function rest(target,cycle) {
@@ -77,6 +123,7 @@ export function setupWorld(context) {
   function visit(place) {
     if (!getFarm() || place===zone || !locations[place]) return
     clearTimeout(walk)
+    warmMap(mapName(place))
     return act('travel',{zone:place})
   }
   function enter(place) {
@@ -103,7 +150,7 @@ export function setupWorld(context) {
     if (nearest) nearest.element.click()
   }
   function buildMap() {
-    const f = getFarm(), {period} = getClock()
+    const {period} = getClock()
     $('main').dataset.zone = zone
     $('h1 span').textContent = zone==='farm' ? '湖畔小筑' : locations[zone]
     scene.setAttribute('aria-label',locations[zone])
@@ -116,8 +163,9 @@ export function setupWorld(context) {
       return
     }
     mine.leave()
-    const image = (zone==='farm' ? seasons[f.round%4].image : zone)+(period===3?'-night':'')
-    scene.style.backgroundImage = 'url('+image+'.png)'
+    showMap(mapName(zone)).then(ok=>{
+      if (ok && !warmed) setTimeout(warmRoutes,2600)
+    })
     scene.dataset.period = period
     explore.replaceChildren()
     targets = []
@@ -177,15 +225,17 @@ export function setupWorld(context) {
     const {day,hour,minute,period,cycle} = getClock()
     if (lastVote && (lastVote.cycle!==cycle || lastVote.until<=now())) $('#vote').hidden = true
     const clock = $('#clock')
-    clock.dataset.period = period
-    const time = hour+minute/60
-    const dawn = Math.max(0,1-(time-6)/4)
-    const dusk = (time-17)/4
-    // Smooth sunrise and sunset while NPCs keep exact scheduled hours.
-    scene.style.setProperty('--glow',period===0?dawn:period===2?Math.sin(dusk*Math.PI):0)
-    scene.style.setProperty('--dusk',period===2?dusk**2:0)
     const label = '第'+day+'日 · '+periods[period]+' '+pad(hour)+':'+pad(minute)+' ▾'
-    if (clock.textContent!==label) clock.textContent = label
+    if (clock.textContent!==label) {
+      clock.textContent = label
+      clock.dataset.period = period
+      const time = hour+minute/60
+      const dawn = Math.max(0,1-(time-6)/4)
+      const dusk = (time-17)/4
+      scene.style.setProperty('--glow',period===0?dawn:period===2?Math.sin(dusk*Math.PI):0)
+      scene.style.setProperty('--dusk',period===2?dusk**2:0)
+    }
+    if (almanac.open) updateWait()
     if (lastCycle!==cycle) {
       clearTimeout(walk)
       if (lastCycle!==undefined) log('第 '+day+' 日 · '+periods[period]+'，居民已更新行程')
@@ -201,16 +251,16 @@ export function setupWorld(context) {
     for (const el of explore.querySelectorAll('.find')) {
       const id = el.dataset.id
       const seconds = Math.ceil((f.gathered[gatherKey(zone,id)]-now())/1000)
-      el.disabled = seconds>0
+      if (el.disabled!==(seconds>0)) el.disabled = seconds>0
       const tag = seconds>0 ? seconds+'s' : items[id].name
       if (el.lastChild.textContent!==tag) el.lastChild.textContent = tag
     }
     bag.refresh()
     book.refresh(zone)
-    mine.refresh()
   }
   function update(data) {
     tick()
+    mine.refresh()
     const f = getFarm()
     updateMarkers(f)
     if (data.action==='pet') {

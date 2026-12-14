@@ -1,5 +1,6 @@
-// A day starts at 06:00. Store only its real-time anchor, never the client's clock.
-const hourMs = 25000
+// A day starts at 06:00. Only the shared calendar uses this time scale.
+export const hourMs = 150000
+const restCooldown = 5 * 60 * 1000
 export const periods = ['清晨','白昼','黄昏','夜晚']
 export const starts = [6,10,17,21]
 export const locations = { farm:'农场', town:'汀铃镇', woods:'松影林', pier:'归帆埠', mine:'回声矿洞' }
@@ -13,9 +14,18 @@ export function clockAt(farm, now) {
   return {day, hour, minute, period, cycle:(day-1)*4+period}
 }
 
+export function restWait(farm, now, target) {
+  if (target > clockAt(farm, now).period) return 0
+  return Math.max(0, Math.ceil(((farm.nextRestAt || 0) - now) / 1000))
+}
+
 export function advance(farm, now, target) {
   const {day,period} = clockAt(farm,now)
   if (!Number.isInteger(target) || target<0 || target>3) throw Error('时间无效')
-  const days = day - 1 + (target <= period ? 1 : 0)
+  const wait = restWait(farm,now,target)
+  if (wait) throw Error('请在 '+wait+' 秒后再等到次日')
+  const tomorrow = target <= period
+  if (tomorrow) farm.nextRestAt = now + restCooldown
+  const days = day - 1 + Number(tomorrow)
   farm.dawn = now - (days*24 + starts[target]-6)*hourMs
 }

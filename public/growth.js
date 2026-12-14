@@ -1,6 +1,6 @@
 // The journal reads the same durable milestones as the farm. No separate
 // tutorial flags, rewards or prerequisites for joining an existing room.
-import { crops, order, reward, stage } from './rules.js'
+import { crops, order, reward, stage, eggSeconds } from './rules.js'
 import { count } from './items.js'
 import { npcs, chapters } from './story.js'
 import { clockAt, locations, periods } from './time.js'
@@ -94,7 +94,7 @@ export function guideDetail(f,id,now=Date.now()) {
       task?.action || action('找到交付按钮','deliver'),amounts.map((n,i)=>need(crops[i].name,f.stock[i],n)))
   }
   if (id==='coop') {
-    const gain='鸡蛋 ×1，金币 +45'
+    const gain='鸡蛋 ×1，首窝 +45 金，之后每窝 +12 金'
     if (f.eggsAt>now) {
       const fish=!f.catches.some(Boolean)
       return card(gain,'小鸡正在下蛋，倒计时结束后点鸡舍收蛋。'+(fish?'这时可以先去湖边钓鱼。':''),
@@ -102,10 +102,10 @@ export function guideDetail(f,id,now=Date.now()) {
     }
     if (f.eggsAt) return card(gain,'蛋已准备好。点鸡舍，再点「收蛋」即可入库。',action('去鸡舍收蛋','coop'))
     const task=produce(f,now,[0,0,1])
-    return card(gain,task?'鸡舍需要 1 根玉米。'+(task.action.plots && task.action.plots.every(i=>stage(f.plots[i],now)==='harvest')?'先收一根成熟玉米，再点鸡舍喂食。':task.text):'点鸡舍喂一根玉米，30 秒后再来收蛋。背包里的鸡蛋不计入收蛋次数。',
+    return card(gain,task?'鸡舍需要 1 根玉米。'+(task.action.plots && task.action.plots.every(i=>stage(f.plots[i],now)==='harvest')?'先收一根成熟玉米，再点鸡舍喂食。':task.text):'点鸡舍喂一根玉米，'+eggSeconds+' 秒后再来收蛋。背包里的鸡蛋不计入收蛋次数。',
       task?.action || action('去鸡舍喂食','coop'),[need('玉米',f.stock[2])])
   }
-  if (id==='fish') return card('湖鱼 ×1，金币 +6 或 +24','点湖边的钓竿，选择「抛竿」。看到「上钩了」后，在 1.8 秒内点「收竿」。',action('去湖边钓鱼','lake'))
+  if (id==='fish') return card('湖鱼 ×1，全队首条蓝鲫 +6 金或锦鲤 +24 金','点水面选落点抛竿。浮漂下沉、溅起水花时，在 1.8 秒内再点一次水面或按空格收竿。此后每条都能入库，锦鲤另奖 4 金。',action('去湖边钓鱼','lake'))
   if (id==='chest') {
     const needs=[need('订单',f.round),need('收蛋',f.nests),need('钓鱼',f.catches[0]+f.catches[1])]
     const missing=needs.findIndex(n=>!n.have)
@@ -138,7 +138,7 @@ export function guideDetail(f,id,now=Date.now()) {
     return done?card('伙伴升到 2 级，技能增强'):companionTask(f)
   }
   const depth={moss:5,ice:10,ember:15}[id]
-  const gain=depth===15?'通关奖励 +100 金':'解锁第 '+(depth+1)+' 层升降梯'
+  const gain=depth===15?'首次通关 +100 金，再次通关 +20 金':'解锁第 '+(depth+1)+' 层升降梯'
   const {title,start}=cavern(Math.min(f.mine.best+1,15))
   return card(gain,'从「'+title+'」第 '+start+' 层出发。第 '+depth+' 层击退巨像和其他矿灵，再采一处矿即可开梯。'+
     (depth===5?'地鸣时进内圈或退远。':depth===10?'十字裂隙朝斜角躲。':'巨像激怒后出招更快，留好闪避。'),camp(),[need('最深通关',f.mine.best,depth)])

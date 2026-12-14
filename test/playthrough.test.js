@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { apply, newFarm } from '../farm.js'
-import { advance, clockAt, locations } from '../public/time.js'
+import { advance, clockAt, locations, restWait } from '../public/time.js'
 import { count, items } from '../public/items.js'
 import { letters } from '../public/mail.js'
 import { ending } from '../public/adventure.js'
@@ -18,6 +18,7 @@ test('从新农场收获、采集、购物和制作，完成停钟主线与八�
     now += 1000
   }
   function rest(period) {
+    now+=restWait(farm,now,period)*1000
     const previous = clock()
     advance(farm,now,period)
     assert.equal(clock().day, previous.day + Number(period <= previous.period))

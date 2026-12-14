@@ -29,7 +29,7 @@ with sync_playwright() as p:
     with page.expect_request('**/action') as request:
         day.evaluate('''button => {
             const old = Date.now
-            Date.now = () => old()+101000
+            Date.now = () => old()+601000
             try { button.click() } finally { Date.now = old }
         }''')
     assert request.value.post_data_json == {'action':'rest', 'target':1, 'cycle':0}

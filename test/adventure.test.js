@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { apply, newFarm } from '../farm.js'
 import { count, items } from '../public/items.js'
-import { advance, clockAt } from '../public/time.js'
+import { advance, clockAt, restWait } from '../public/time.js'
 import { ending } from '../public/adventure.js'
 import { npcs, chapters, endings } from '../public/story.js'
 
@@ -55,7 +55,11 @@ test('章节校验地点、顺序、时段、好感和材料，失败不改变�
 
 for (const choice of [0,1]) test('全主线和个人故事可结算，结局 '+choice,()=>{
   let f = newFarm()
-  const now = f.dawn
+  let now = f.dawn
+  function rest(target) {
+    now += restWait(f,now,target) * 1000
+    advance(f,now,target)
+  }
   f.stock.fill(100)
   for (const id of Object.keys(items)) if (items[id].crop===undefined) f.bag[id]=100
   for (const friend of f.friends) friend.bond = 10
@@ -65,9 +69,9 @@ for (const choice of [0,1]) test('全主线和个人故事可结算，结局 '+c
       const target = quest.period ?? places.findIndex(p=>p!=='home')
       assert.notEqual(places[target],'home')
       if (kind==='arc' && f.friends[quest.npc].lastScene===clockAt(f,now).day) {
-        advance(f,now,0)
+        rest(0)
       }
-      if (clockAt(f,now).period!==target) advance(f,now,target)
+      if (clockAt(f,now).period!==target) rest(target)
       f = apply(f,{action:'quest',kind,index,choice,npc:quest.npc},now,places[target])
     }
   }

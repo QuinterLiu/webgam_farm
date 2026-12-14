@@ -7,17 +7,20 @@ import { newFarm, apply, ranchDefaults } from './farm.js'
 import { applyChimes } from './public/chimes.js'
 import { hasStamp } from './public/festivals.js'
 import { change } from './public/items.js'
-import { advance, locations, clockAt } from './public/time.js'
+import { advance, locations, clockAt, hourMs, restWait } from './public/time.js'
+import { fishReward } from './public/rules.js'
 import { applyPet } from './public/companions.js'
 import { applyFoundry } from './public/foundry.js'
 import { emptyCave, mineCommand, stepCave, withdraw } from './delve.js'
 
-const types = { html:'text/html', css:'text/css', js:'text/javascript', png:'image/png' }
+const types = { html:'text/html; charset=utf-8', css:'text/css', js:'text/javascript', png:'image/png', webp:'image/webp', md:'text/plain; charset=utf-8' }
 const files = new Map()
 // Serve only image revisions that passed the visual review in ART-VILLAGE.md.
 const approved = new Map(readFileSync(new URL('./checks/approved.sha256',import.meta.url),'utf8')
   .trim().split(/\r?\n/).map(line=>line.split('  ').reverse()))
 const assets = [
+  'vendor/phaser-3.90.0.min.js','vendor/PHASER-LICENSE.md',
+  'engine.js','art.js','map-engine.js','fishing.js','fishing-scene.js','fishing.css',
   'growth.js','guide-ui.js','guide.css',
   'companions.js','companions-ui.js','companions.css','familiar-atlas.js','technique-atlas.js',
   'mine.js','mine.css','mine-sound.js','hazards.js','mine-signals.js',
@@ -30,40 +33,99 @@ const assets = [
     return file.slice(7)
   })
 ]
+const read = name => readFileSync(new URL('./public/' + name, import.meta.url))
+const sha = data => createHash('sha256').update(data).digest('hex')
+function register(name, data, immutable=false) {
+  files.set('/'+name,{type:types[name.split('.').pop()], data, etag:'"'+sha(data)+'"',immutable})
+}
+// Only files derived from the reviewed originals may enter the immutable cache.
+const manifest = JSON.parse(read('art/manifest.json'))
+const urls = {}
+let variables = ''
+for (const [source,digest] of approved) {
+  const id = source.slice(7,-4)
+  const entry = manifest[id]
+  if (entry?.source!==digest) throw Error('请重新编码 '+source)
+  urls[id] = {}
+  for (const kind of ['full','preview']) {
+    if (kind==='preview' && !entry.preview) continue
+    const stem = 'art/'+id+(kind==='preview'?'-preview':'')
+    const bytes = read(stem+'.webp')
+    if (sha(bytes)!==entry[kind]) throw Error('资源校验失败 '+stem)
+    const name = stem+'-'+entry[kind].slice(0,16)+'.webp'
+    register(name,bytes,true)
+    urls[id][kind]='/'+name
+  }
+  variables+='--art-'+id+':url('+urls[id].full+');'
+}
+register('art-index.js',Buffer.from('export default '+JSON.stringify(urls)))
 for (const name of assets) {
-  const path = new URL('./public/' + name, import.meta.url)
-  const data = readFileSync(path)
-  const hash = createHash('sha256').update(data).digest('hex')
-  if (name.endsWith('.png') && hash!==approved.get('public/'+name)) {
+  let data = read(name)
+  if (name.endsWith('.png') && sha(data)!==approved.get('public/'+name)) {
     throw Error(name+' 图像已变动，请先按 ART-VILLAGE.md 复审')
   }
-  const etag = '"'+hash+'"'
-  files.set('/' + name, { type:types[name.split('.').pop()], data, etag })
+  if (name==='style.css') data=Buffer.concat([data,Buffer.from('\n:root{'+variables+'}')])
+  register(name,data,name==='vendor/phaser-3.90.0.min.js')
 }
+const preloads = ['art-index.js',...assets]
+  .filter(name=>name.endsWith('.js') && !name.startsWith('vendor/'))
+  .map(name=>'</'+name+'>; rel=modulepreload; fetchpriority=high').join(', ')
 
 export function createFarmServer(filename) {
   const db = new DatabaseSync(filename)
   db.exec('CREATE TABLE IF NOT EXISTS farms (id TEXT PRIMARY KEY, state TEXT NOT NULL)')
+  // Fix the old 10-minute calendar at the first upgrade, even for farms that
+  // nobody opens until weeks after the server has restarted.
+  db.exec('CREATE TABLE IF NOT EXISTS farm_metadata (key TEXT PRIMARY KEY, value INTEGER NOT NULL)')
+  db.prepare("INSERT OR IGNORE INTO farm_metadata VALUES ('calendarCutover', ?)").run(Date.now())
+  const cutover = db.prepare("SELECT value FROM farm_metadata WHERE key='calendarCutover'").get().value
+  const clockScale = hourMs / 25000
   const load = db.prepare('SELECT state FROM farms WHERE id = ?')
   const save = db.prepare('INSERT OR REPLACE INTO farms VALUES (?,?)')
   const rooms = new Map()
   const sessions = new Map()
 
-  function send(res, event, data) {
-    if (res.writableLength > 65536) return res.destroy()
-    res.write('event: ' + event + '\ndata: ' + JSON.stringify(data) + '\n\n')
+  function persist(room, now, farm = room.farm) {
+    // Persist elapsed game time, keeping a legacy-scale dawn for rollback.
+    // Plot, egg, gathering, food and rest deadlines stay on the wall clock.
+    const calendarMs = Math.max(0, now - farm.dawn)
+    const dawn = now - Math.floor(calendarMs / clockScale)
+    save.run(room.id, JSON.stringify({...farm, calendarMs, dawn}))
+    room.savedAt = now
   }
-  function broadcast(room, event, data) {
-    for (const {res} of room.clients) send(res, event, data)
+  function checkpoint(room, now) {
+    try { persist(room, now) }
+    catch (error) { console.error('保存游戏时间失败', error) }
+  }
+  function frame(event, data) {
+    return 'event: ' + event + '\ndata: ' + JSON.stringify(data) + '\n\n'
+  }
+  // Tabs open across this upgrade have the original 25-second clock until
+  // refreshed. Project the same in-game instant into that clock on the wire only.
+  function legacySnapshot(data) {
+    const dawn=data.now-Math.floor((data.now-data.farm.dawn)/clockScale)
+    return {...data,farm:{...data.farm,dawn}}
+  }
+  function write(res, message) {
+    if (res.writableEnded || res.destroyed) return
+    if (res.writableLength > 65536) return res.destroy()
+    res.write(message)
+  }
+  function broadcast(room, event, data, zone) {
+    const message = frame(event, data)
+    let legacy
+    for (const {res,player,oldClock} of room.clients) {
+      if (zone && player.zone!==zone) continue
+      if (event==='farm' && oldClock) write(res,legacy ??= frame(event,legacySnapshot(data)))
+      else write(res,message)
+    }
   }
   function syncPlayers(room) {
     broadcast(room, 'players', [...room.clients].map(client => client.player))
   }
   function syncCave(room,now) {
     const {away,seed,last,...cave}=room.cave
-    for (const {res,player} of room.clients) {
-      if (player.zone==='mine') send(res,'cave',{now,cave})
-    }
+    broadcast(room,'cave',{now,cave},'mine')
     room.cave.events=[]
   }
   function leaveMine(client) {
@@ -81,21 +143,29 @@ export function createFarmServer(filename) {
       : stepCave(cave,farm,now)
     if (changed) {
       farm.version++
-      save.run(room.id,JSON.stringify(farm))
+      persist(room,now,farm)
       room.farm=farm
       broadcast(room,'farm',{farm,now,action:'mine'})
     }
     room.cave=cave
+    // A walk changes only the destination. The 100 ms simulation tick sends
+    // the resulting position, avoiding extra snapshots for rapid key repeats.
+    if (request?.cmd.op==='go' && !changed && !cave.events.length) return
     syncCave(room,now)
   }
-  function connect(id, res) {
+  function connect(id, res, oldClock) {
     if (!/^[a-z0-9]{12}$/.test(id)) return res.writeHead(400).end()
     if (!rooms.has(id)) {
+      const now = Date.now()
       const row = load.get(id)
       const previous = row && JSON.parse(row.state)
       const farm = row ? {...ranchDefaults(),...previous} : newFarm()
-      if (!previous?.dawn || !previous.mine || !previous.pets) save.run(id,JSON.stringify(farm))
-      rooms.set(id, {id,farm,cave:emptyCave(),clients:new Set()})
+      const elapsed = previous?.calendarMs ?? Math.max(0, cutover - (previous?.dawn ?? cutover)) * clockScale
+      farm.dawn = now - elapsed
+      delete farm.calendarMs
+      const room = {id,farm,cave:emptyCave(),clients:new Set(),savedAt:now}
+      if (previous?.calendarMs == null || !previous.mine || !previous.pets) persist(room,now)
+      rooms.set(id,room)
     }
     const room = rooms.get(id)
     res.writeHead(200, {
@@ -105,23 +175,27 @@ export function createFarmServer(filename) {
     })
     const slot = [0,1,2,3].find(i => ![...room.clients].some(c => c.player.slot === i))
     if (slot === undefined) {
-      send(res, 'full', {})
+      write(res, frame('full', {}))
       return res.end()
     }
     const token = randomUUID()
     const player = { slot, zone:'farm', name:['小麦','青禾','阿蓝','桃子'][slot], x:29+slot*14, y:40 }
     while ([...room.clients].some(c => c.player.name === player.name)) player.name += '2'
-    const client = { id, player, room, res, last:0 }
+    const client = { id, player, room, res, last:0, oldClock }
     sessions.set(token, client)
     room.clients.add(client)
     res.on('close', () => {
       sessions.delete(token)
       room.clients.delete(client)
       leaveMine(client)
-      if (!room.clients.size) rooms.delete(id)
-      else syncPlayers(room)
+      if (room.clients.size) syncPlayers(room)
+      else if (rooms.get(id) === room) {
+        checkpoint(room, Date.now())
+        rooms.delete(id)
+      }
     })
-    send(res, 'welcome', {token, slot, farm:room.farm, now:Date.now()})
+    const welcome={token, slot, farm:room.farm, now:Date.now()}
+    write(res, frame('welcome', oldClock ? legacySnapshot(welcome) : welcome))
     syncPlayers(room)
   }
 
@@ -189,7 +263,7 @@ export function createFarmServer(filename) {
         if (action === 'cast') {
           if (client.bite && now < client.bite+1800) throw Error('已经抛竿了')
           client.bite = now + 2000 + Math.floor(Math.random()*3500)
-          send(client.res, 'cast', { wait:client.bite-now })
+          write(client.res, frame('cast', {now, wait:client.bite-now}))
           return res.writeHead(204).end()
         }
         if (action==='pet') {
@@ -212,6 +286,8 @@ export function createFarmServer(filename) {
           if (!Number.isInteger(target) || target<0 || target>3 || cycle!==clockAt(room.farm,now).cycle) {
             throw Error('当前时段已更新，请重新选择')
           }
+          const wait = restWait(room.farm,now,target)
+          if (wait) throw Error('请在 '+wait+' 秒后再等到次日')
           client.vote = {target,cycle,until:now+30000}
           const voters = [...room.clients].filter(c => c.vote?.target===target && c.vote.cycle===cycle && c.vote.until>now)
           if (voters.length < room.clients.size) {
@@ -231,7 +307,7 @@ export function createFarmServer(filename) {
           const fish = Math.random() < (hasStamp(farm,1) ? 0.35 : 0.2) ? 1 : 0
           farm.catches[fish]++
           change(farm,'fish',1)
-          farm.coins += fish ? 24 : 6
+          farm.coins += fishReward(room.farm,fish)
           farm.version++
         } else {
           farm = apply(room.farm, data, now, player.zone)
@@ -239,7 +315,7 @@ export function createFarmServer(filename) {
       } catch (error) {
         return res.writeHead(409).end(error.message)
       }
-      save.run(client.id, JSON.stringify(farm))
+      persist(room,now,farm)
       room.farm = farm
       broadcast(room, 'farm', { farm, now, slot:player.slot, action, index:data.index, npc:data.npc, id:data.id })
     }
@@ -247,7 +323,7 @@ export function createFarmServer(filename) {
   }
 
   const server = createServer((req,res) => {
-    res.setHeader('Content-Security-Policy', "default-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'self'")
+    res.setHeader('Content-Security-Policy', "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; frame-ancestors 'self'")
     res.setHeader('Referrer-Policy','no-referrer')
     const url = URL.parse(req.url, 'http://localhost')
     if (!url) return res.writeHead(400).end()
@@ -259,7 +335,8 @@ export function createFarmServer(filename) {
       return
     }
     if (req.method === 'GET' && url.pathname === '/events') {
-      try { return connect(url.searchParams.get('room'), res) }
+      const oldClock=!url.searchParams.has('clock') && req.headers.accept?.includes('text/event-stream')
+      try { return connect(url.searchParams.get('room'), res, oldClock) }
       catch (error) {
         console.error(error)
         return res.writeHead(500).end('暂时无法读取存档')
@@ -267,13 +344,21 @@ export function createFarmServer(filename) {
     }
     const file = files.get(url.pathname === '/' ? '/index.html' : url.pathname)
     if (!file || req.method !== 'GET') return res.writeHead(404).end()
+    if (file.type.startsWith('text/html')) res.setHeader('Link',preloads)
     res.setHeader('ETag',file.etag)
-    res.setHeader('Cache-Control','no-cache')
+    res.setHeader('Cache-Control',file.immutable?'public, max-age=31536000, immutable':'no-cache')
     if (req.headers['if-none-match'] === file.etag) return res.writeHead(304).end()
     res.writeHead(200, {'Content-Type':file.type}).end(file.data)
   })
   const timer = setInterval(() => {
-    for (const {res} of sessions.values()) res.write(': ping\n\n')
+    const now = Date.now()
+    for (const {res,oldClock,room} of sessions.values()) {
+      if (oldClock) write(res,frame('farm',legacySnapshot({now,farm:room.farm,action:'clock'})))
+      else write(res,': ping\n\n')
+    }
+    for (const room of rooms.values()) {
+      if (now-room.savedAt >= 60000) checkpoint(room,now)
+    }
   }, 15000)
   const simulation=setInterval(()=>{
     const now=Date.now()
@@ -283,9 +368,32 @@ export function createFarmServer(filename) {
       catch (error) { console.error('矿层结算失败',error) }
     }
   },100)
+  // systemd sends SIGTERM to both the standalone server and the loopback
+  // launcher. Close SSE explicitly so long-lived connections cannot hold up
+  // shutdown, and let the normal close path flush the last calendar interval.
+  let forceClose
+  function shutdown() {
+    if (!server.listening) return
+    server.close()
+    for (const {res} of sessions.values()) {
+      res.shouldKeepAlive=false
+      res.end('retry: 1500\n\n')
+    }
+    server.closeIdleConnections()
+    forceClose=setTimeout(()=>server.closeAllConnections(),2000).unref()
+  }
+  server.once('listening',()=>{
+    process.once('SIGTERM',shutdown)
+    process.once('SIGINT',shutdown)
+  })
   server.on('close', () => {
+    process.off('SIGTERM',shutdown)
+    process.off('SIGINT',shutdown)
+    clearTimeout(forceClose)
     clearInterval(simulation)
     clearInterval(timer)
+    for (const room of rooms.values()) checkpoint(room, Date.now())
+    rooms.clear()
     db.close()
   })
   return server

@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="mine.css">
 <link rel="stylesheet" href="companions.css">
 <link rel="stylesheet" href="guide.css">
+<link rel="stylesheet" href="fishing.css">
 <script type="module" src="app.js"></script>
 </head>
 <body>
@@ -33,6 +34,7 @@
     </div>
   </nav>
   <section id="scene" aria-label="湖畔农场">
+    <div id="map-stage" aria-hidden="true"></div>
     <header>
       <h1><i data-art="15"></i><span>湖畔小筑</span></h1>
       <button id="invite">＋ 邀请好友</button>
@@ -111,7 +113,19 @@
 <dialog><h2>邀请好友</h2><p>分享链接，最多四人共同经营。持有链接的人都能操作农场。</p>
 <input readonly aria-label="房间链接"><button id="copy">复制链接</button>
 <button id="close">关闭</button></dialog>
-<dialog id="activity"><h2></h2><i class="ranch"></i><p></p><small></small><button id="perform"></button> <button id="back">返回</button></dialog>
+<dialog id="activity" aria-labelledby="activity-title">
+  <h2 id="activity-title"></h2>
+  <i class="ranch"></i>
+  <div id="fishing" hidden>
+    <button id="pond" type="button" aria-label="点击水面选择落点并抛竿">
+      <span id="water" aria-hidden="true"></span>
+      <span id="fishing-cue" aria-hidden="true"></span>
+      <span id="bite-time" aria-hidden="true"></span>
+    </button>
+  </div>
+  <p role="status"></p><small></small>
+  <button id="perform"></button> <button id="back">返回</button>
+</dialog>
 <dialog id="settings">
   <h2>我的农场</h2>
   <p>昵称</p>
@@ -126,7 +140,7 @@
   <h2>湖畔时刻表 <button class="dismiss">返回</button></h2>
   <p id="time-detail"></p>
   <div id="skip"></div>
-  <small>清晨 6 点更新问候和赠礼。在线伙伴须在 30 秒内选择同一时段。等待只推进作息，作物与料理按现实时间计时。</small>
+  <small>现实 60 分钟为一天，所有人离开后日历暂停。清晨 6 点重置问候和赠礼。在线伙伴须在 30 秒内同意等待。跨日后需间隔 5 分钟才能再次跨日。作物和料理仍按现实时间计时。</small>
 </dialog>
 <dialog id="book" aria-label="成长手记"></dialog>
 <dialog id="talk" aria-label="居民对话"></dialog>

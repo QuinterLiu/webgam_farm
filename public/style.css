@@ -7,9 +7,14 @@ button:enabled:hover {filter:brightness(1.09)}
 button:enabled:active {translate:0 2px}
 button:disabled {cursor:default;filter:saturate(.4);opacity:.72}
 button:focus-visible {outline:3px solid #0f8793;outline-offset:2px}
-i {display:inline-block;vertical-align:middle;width:2em;aspect-ratio:1;flex:none;background:url(sprites.png) no-repeat;pointer-events:none}
-main {display:grid;grid-template-columns:minmax(0,1fr) clamp(300px,24vw,360px);width:min(100%, calc(114svh + clamp(300px,24vw,360px)), 1600px);box-shadow:0 10px 50px #162921a3}
-#scene {position:relative;isolation:isolate;container-type:inline-size;overflow:hidden;background:url(lake.png) center 38% / cover;min-height:100%;aspect-ratio:1.14;width:100%;cursor:crosshair}
+i {display:inline-block;vertical-align:middle;width:2em;aspect-ratio:1;flex:none;background:var(--art-sprites) no-repeat;pointer-events:none}
+main {
+  --rail:clamp(300px,24vw,360px);
+  display:grid;grid-template-columns:minmax(0,1fr) var(--rail);width:100%;box-shadow:0 10px 50px #162921a3
+}
+#scene {position:relative;isolation:isolate;container-type:inline-size;overflow:hidden;background:linear-gradient(#73aeb8,#91ba73 50%,#537449);min-height:100%;aspect-ratio:1.14;width:100%;cursor:crosshair}
+#map-stage {position:absolute;inset:0;pointer-events:none;z-index:-3;background-position:50% 38%;background-size:cover}
+#map-stage canvas {display:block;width:100%;height:100%}
 header,#seeds,#notice {position:absolute;display:flex;align-items:center;z-index:5}
 header {left:2.5%;right:2.5%;top:3%;justify-content:space-between;pointer-events:none}
 header button {pointer-events:auto}
@@ -17,7 +22,7 @@ h1 {font-size:clamp(20px,3.3cqw,42px);margin:0;color:#ffedb0;letter-spacing:.08e
 h1 i {width:1.35em}
 #field {position:absolute;inset:43% 21% auto;display:grid;grid-template-columns:repeat(6,1fr);pointer-events:none}
 #field button {position:relative;aspect-ratio:1.17;padding:0;background:transparent;border:none;box-shadow:none;pointer-events:auto}
-#field button::before {content:'';position:absolute;inset:-6%;background:url(soil.png) 0 0/200% 100%;z-index:-1}
+#field button::before {content:'';position:absolute;inset:-6%;background:var(--art-soil) 0 0/200% 100%;z-index:-1}
 #field .grow::before,#field .harvest::before {background-position:100% 0}
 #field button:hover {outline:3px solid #ffef9a;outline-offset:-3px}
 #field i:first-child {width:87%;position:absolute;bottom:8%;left:6%;filter:drop-shadow(0 3px 0 #43221166)}
@@ -62,9 +67,35 @@ h2 small {font-size:12px;color:#936338}
 #chat {flex:1 1 72px;overflow:auto;font-size:14px;margin:6px 0;overflow-wrap:anywhere}
 #chat p {margin:4px 0}
 input {background:#fff6d9;min-width:0;flex:1;border:2px solid #a96e36;border-radius:9px;padding:8px;font-size:14px}
-dialog {max-width:min(92%,390px);padding:22px;color:inherit}
+dialog {max-width:min(92%,390px);max-height:94svh;overflow:auto;overscroll-behavior:contain;padding:22px;color:inherit}
 dialog input {width:100%;margin-bottom:12px}
 dialog::backdrop {background:#28241199}
+/* Use native scrolling so dragging, keyboard navigation and touch momentum still work. */
+:where(aside,dialog,#recent,.bag-grid) {scroll-padding-block:12px}
+@media (forced-colors:none) {
+  @supports selector(::-webkit-scrollbar) {
+    ::-webkit-scrollbar {width:12px;height:12px}
+    ::-webkit-scrollbar-track {
+      margin-block:7px;border-radius:8px;background:#985831;
+      box-shadow:inset 0 1px 3px #512711,inset 0 0 0 1px #713d1d
+    }
+    ::-webkit-scrollbar-thumb {
+      min-height:32px;border:2px solid #78421f;border-radius:8px;background-color:#f6b64c;
+      background-image:repeating-linear-gradient(#a75f26 0 1px,#ffe391 1px 2px,transparent 2px 3px);
+      background-size:5px 8px;background-position:center;background-repeat:no-repeat;
+      box-shadow:inset 0 2px #fff0a4,inset 0 -2px #ce7226
+    }
+    ::-webkit-scrollbar-thumb:hover {background-color:#ffdb73}
+    ::-webkit-scrollbar-thumb:active {background-color:#e59132}
+    #chat::-webkit-scrollbar {width:8px}
+    #chat::-webkit-scrollbar-track {margin-block:2px}
+    #chat::-webkit-scrollbar-thumb {min-height:18px;background-image:none;border-width:1px}
+    ::-webkit-scrollbar-corner {background:transparent}
+  }
+  @supports not selector(::-webkit-scrollbar) {
+    :where(html,aside,dialog,#chat,#recent,.bag-grid) {scrollbar-color:#ffcb62 #79401f;scrollbar-width:thin}
+  }
+}
 @media (max-width:980px) {
   main {display:block;max-width:720px}
   #scene {aspect-ratio:1}
@@ -96,7 +127,7 @@ dialog::backdrop {background:#28241199}
   #hen {animation:none}
   #people div {transition:none}
 }
-.ranch {background-image:url(ranch.png);background-size:300%}
+.ranch {background-image:var(--art-ranch);background-size:300%}
 .r0 {background-position:0 0}
 .r1 {background-position:50% 0}
 .r2 {background-position:100% 0}

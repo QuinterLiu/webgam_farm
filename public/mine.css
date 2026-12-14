@@ -67,7 +67,12 @@ main[data-zone="mine"] #mine-side .card {display:block}
 .skill[data-wait]:not([data-wait=""])::after {
   position:absolute;inset:0;background:#201912bb;color:#fff7c3;content:attr(data-wait);display:grid;place-items:center;border-radius:8px
 }
-@media(max-width:680px){
+@media(width>980px) and (max-height:760px) {
+  #mine-side {gap:9px}
+  #mine-side p {margin:6px 0}
+  #mine-crew,#mine-extras {margin-top:6px}
+}
+@container (max-width:680px) {
   #mine-camp {width:87%;top:60%;padding:1em}
   #mine-goal {right:17%;padding:.42em .44em}
   #mine-dock {padding:5px;width:98%;bottom:1%;gap:4px;border-radius:10px}
@@ -77,7 +82,7 @@ main[data-zone="mine"] #mine-side .card {display:block}
   .skill>span:first-child,.skill>i {width:1.95em}
   #mine-actions {gap:3px}
 }
-@media(max-width:360px){
+@container (max-width:360px) {
   #mine-camp {width:91%;padding:.8em}
   #mine-tip {font-size:10px}
   #mine-headline {font-size:15px}

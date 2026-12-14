@@ -33,7 +33,7 @@ test('同一人每天一幕，次日六点来信，异地仅能领取一次，�
   farm = JSON.parse(JSON.stringify(farm))
   assert.throws(()=>apply(farm,mail,now,'farm'),/已领取/)
   assert.deepEqual(letters(farm,2),[{...letter,claimed:true}])
-  advance(farm,now,0)
+  advance(farm,farm.nextRestAt,0)
   const inbox = letters(farm,3)
   assert.deepEqual(inbox.map(entry=>entry.index),[1,0])
   assert.deepEqual(inbox.map(entry=>entry.claimed),[false,true])

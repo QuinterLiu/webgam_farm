@@ -360,7 +360,7 @@ export function setupJournal({getFarm,getClock,bag,visit,wait,act,notice,now,min
     document.querySelector('#journal').classList.toggle('has-post',count>0)
     task.replaceChildren()
     roster.replaceChildren()
-    if (zone!=='farm') {
+    if (zone!=='farm' && zone!=='mine') {
       main(task,false)
       add(roster,'h2','镇民行程')
       rosterList(roster)

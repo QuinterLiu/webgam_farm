@@ -78,6 +78,28 @@ test('震波按范围和冷却判定，多人同时攻击只掉落一次',t=>{
   assert.equal(cave.gate.open,false)
 })
 
+test('同层未开梯先撤退也不能重复拿首杀金币，已通关楼层按重玩结算',t=>{
+  const {farm,cave,act}=expedition(t)
+  for (const amount of [5,1]) {
+    act('enter',{level:1})
+    const hero=cave.heroes[0]
+    Object.assign(cave.enemies[1],{x:hero.x,y:hero.y-5})
+    const before=farm.coins
+    act('pulse')
+    assert.equal(farm.coins-before,amount)
+    assert.deepEqual(farm.mine.paid,['e1'])
+    assert.equal(cave.found.coins,amount)
+    act('leave')
+  }
+  farm.mine.best=1
+  delete farm.mine.paid
+  act('enter',{level:1})
+  const hero=cave.heroes[0]
+  Object.assign(cave.enemies[0],{x:hero.x,y:hero.y-5,hp:1})
+  act('pulse')
+  assert.equal(cave.found.coins,1)
+})
+
 test('共同开采的铜矿只入库一次，撤退保留已得物品',t=>{
   const {farm,cave,act,until} = expedition(t)
   act('enter',{level:1})
@@ -156,8 +178,9 @@ test('怪物蓄力时锁定落点，走位和闪避都能避开伤害，原地�
   assert.throws(()=>act('food'))
 })
 
-test('从新存档组队下完十五层，普通层、首领和终点均只结算一次',t=>{
+for (const repeat of [false,true]) test((repeat?'重玩':'首次')+'组队下完十五层，普通层、首领和终点均按对应奖励只结算一次',t=>{
   const {farm,cave,act,until,clock} = expedition(t)
+  if (repeat) Object.assign(farm.mine,{best:15,clears:1})
   const start = farm.coins
   let foes=0, mined=0, earned=0
   for (let slot=0;slot<4;slot++) act('enter',{level:1},slot)
@@ -167,7 +190,10 @@ test('从新存档组队下完十五层，普通层、首领和终点均只结�
     assert.equal(cave.enemies.some(e=>e.kind===3),boss)
     assert.equal(cave.need,boss?1:2)
     foes+=cave.enemies.length
-    earned+=cave.enemies.reduce((coins,e)=>coins+(e.kind===3?30:4+e.kind),0)
+    earned+=cave.enemies.reduce((coins,e)=>{
+      if (repeat) return coins+(e.kind===3 ? 6 : 1)
+      return coins+(e.kind===3 ? 30 : 4+e.kind)
+    },0)
     // Each player picks a nearby target. No direct health, position or gear edits.
     until(()=>{
       for (const h of cave.heroes) {
@@ -192,9 +218,10 @@ test('从新存档组队下完十五层，普通层、首领和终点均只结�
     }
     until(()=>cave.gate.open)
     mined+=cave.need
-    if (level===15) earned+=100
+    if (level===15) earned+=repeat ? 20 : 100
     assert.equal(farm.mine.rocks,mined)
-    assert.equal(farm.mine.best,level)
+    assert.equal(farm.mine.best,repeat ? 15 : level)
+    assert.equal(farm.mine.paid,undefined)
     assert.equal(farm.mine.cores,Math.floor(level/5))
     assert.equal(count(farm,'pearl'),farm.mine.cores)
     assert.equal(farm.coins,start+earned)
@@ -203,7 +230,7 @@ test('从新存档组队下完十五层，普通层、首领和终点均只结�
     assert.throws(()=>act('aim',{target:'gate',id}))
     if (boss) assert.ok(cave.heroes.every(h=>h.hp===maxLife(farm.mine)))
   }
-  assert.equal(farm.mine.clears,1)
+  assert.equal(farm.mine.clears,repeat ? 2 : 1)
   assert.equal(cave.level,0)
   assert.equal(cave.summary.result,'win')
   const {found}=cave.summary
@@ -215,7 +242,7 @@ test('从新存档组队下完十五层，普通层、首领和终点均只结�
   assert.throws(()=>act('enter',{level:15}))
   act('enter',{level:11})
   assert.equal(cave.level,11)
-  assert.equal(farm.mine.clears,1)
+  assert.equal(farm.mine.clears,repeat ? 2 : 1)
 })
 
 test('同层退出重进不能刷新生命、精力、技能冷却和倒地状态',t=>{

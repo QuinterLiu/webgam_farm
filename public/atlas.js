@@ -13,7 +13,7 @@ function sprite(file, width, height, x, y, side) {
   const span = document.createElement('span')
   span.setAttribute('aria-hidden','true')
   Object.assign(span.style, {
-    display:'inline-block', aspectRatio:'1', backgroundImage:'url('+file+'.png)',
+    display:'inline-block', aspectRatio:'1', backgroundImage:'var(--art-'+file+',url('+file+'.png))',
     backgroundRepeat:'no-repeat', backgroundSize:width / side * 100 + '% auto',
     backgroundPosition:x / (width-side) * 100 + '% ' + y / (height-side) * 100 + '%'
   })

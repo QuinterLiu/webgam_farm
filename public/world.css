@@ -1,5 +1,4 @@
 /* Shared map and travel menus */
-main {width:min(100%, calc(114svh - 65px + clamp(300px,24vw,360px)), 1600px)}
 #worldbar {
   grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:7px;
   padding:7px 12px 10px;background:#704126;border:3px solid #492719;box-shadow:inset 0 0 0 2px #b67336;
@@ -16,6 +15,7 @@ main {width:min(100%, calc(114svh - 65px + clamp(300px,24vw,360px)), 1600px)}
 #vote button {margin:4px;font-size:14px}
 #skip {display:grid;gap:9px;margin:14px 0 18px}
 #skip button {font-size:15px;text-align:left}
+#skip button[data-wait]::after {content:attr(data-wait);font-size:12px;color:#812f0e}
 #almanac small {line-height:1.8}
 #scene::before {content:'';position:absolute;inset:0;pointer-events:none;z-index:-2;transition:background-color 1.2s}
 #scene[data-period="0"]::before {background:linear-gradient(140deg,#ffd87859,transparent 63%);opacity:var(--glow)}
@@ -62,9 +62,12 @@ main:not([data-zone="farm"]) #people div:not(.overlap) i {filter:drop-shadow(0 1
 .faces button[aria-pressed=true] {outline:3px solid #bd4f20}
 .faces button>span {display:block!important;width:min(92%,50px);margin:auto}
 .faces small {font-size:11px}
-#talk,#book {width:570px;max-width:96vw;max-height:93svh;overscroll-behavior:contain;padding:20px}
+#talk,#book {width:570px;max-width:96vw;max-height:93svh;scroll-padding-top:64px;padding:20px}
 #talk h2,#book h2 {gap:6px}
-#talk>h2,#book>h2:first-child {border-bottom:2px dashed #d6a05a;padding-bottom:12px;margin-bottom:12px}
+#talk>h2,#book>h2:first-child {
+  position:sticky;top:-4px;z-index:2;background:inherit;box-shadow:0 -16px #fff2c8;
+  border-bottom:2px dashed #d6a05a;padding-bottom:12px;margin-bottom:12px
+}
 #book p,#talk p {margin:7px 0;font-size:15px;line-height:1.8}
 .bio {display:flex;align-items:center;gap:10px;margin:8px 0}
 .bio>span {width:clamp(80px,20vw,116px);flex-shrink:0}
@@ -90,16 +93,48 @@ summary {cursor:pointer;font-weight:bold}
 .gifts button {font-size:13px;padding:6px}
 .gifts i {margin-right:5px}
 .story-cover {width:100%;aspect-ratio:2.9;background-size:cover;border-radius:9px;margin:10px 0}
-.story-cover.town {background-image:url(town.png)}
-.story-cover.pier {background-image:url(pier-night.png)}
-.story-cover.bells {background-image:url(town-night.png)}
-.story-cover.tower {background-image:url(town.png)}
+.story-cover.town,.story-cover.tower {background-image:var(--art-town)}
+.story-cover.pier {background-image:var(--art-pier-night)}
+.story-cover.bells {background-image:var(--art-town-night)}
 .error {color:#9a2b1a}
-@media(min-width:981px) {
-  aside {padding:13px;gap:11px}
-  #chat {flex-basis:45px}
-  #social {min-height:110px}
-  main:not([data-zone="farm"]) #scene {aspect-ratio:1.14}
+@media(width>980px) {
+  /* The scene determines the row height. Long quests and chat stay in the side panel. */
+  main {
+    --bar:60px;
+    width:min(100%,1600px,calc(var(--rail) + max(420px,(100svh - var(--bar)) * 1.14)))
+  }
+  #worldbar {min-height:var(--bar)}
+  #scene {min-height:0}
+  aside {
+    contain:size;overflow:auto;scrollbar-gutter:stable;
+    padding:13px 5px 13px 13px;gap:11px
+  }
+  aside>* {flex-shrink:0;min-width:0}
+  #chat {flex-basis:52px}
+  #social {min-height:138px}
+}
+@media(width>980px) and (max-height:760px) {
+  main {--bar:50px}
+  #worldbar {padding:4px 9px 6px}
+  #worldbar button {padding:5px 8px;font-size:13px}
+  aside {padding:10px 5px 10px 10px;gap:9px}
+  .profile i#portrait {width:40px}
+  aside .card {padding:9px 11px}
+  aside h2 {font-size:16px}
+  #order {margin:5px 0}
+  #order i {width:31px}
+  #stock div {margin-top:6px}
+  .faces button>span {width:min(92%,39px)}
+}
+@media(width>980px) and (max-height:650px) {
+  #field {top:40%}
+  #seeds {bottom:2%;padding:4px}
+  #seeds button {padding:3px 7px;font-size:clamp(11px,2.1cqw,13px)}
+  main[data-zone="farm"] #notice {bottom:15%;padding:3px 10px}
+}
+@media(width>980px) and (max-height:465px) {
+  #seeds {padding:3px;bottom:1%}
+  main[data-zone="farm"] #notice {padding-block:1px}
 }
 @media(max-width:980px) {
   #worldbar {flex-wrap:wrap;justify-content:center;padding:6px 3px 8px;gap:6px}
@@ -117,6 +152,7 @@ summary {cursor:pointer;font-weight:bold}
   #worldbar div {gap:3px}
   #worldbar #clock {padding:6px 4px}
   #talk,#book {padding:13px}
+  #talk>h2,#book>h2:first-child {box-shadow:0 -9px #fff2c8}
   #talk p,#book p {font-size:14px}
   #explore .local {width:12cqw}
   #explore .local b {padding:2px 4px}
